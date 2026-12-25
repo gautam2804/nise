@@ -1,0 +1,245 @@
+-- NISE Digital Knowledge Platform - Local SQLite Schema (for local testing before Hostinger MySQL)
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_code TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  mobile TEXT NOT NULL UNIQUE,
+  course_track TEXT DEFAULT 'General',
+  city TEXT DEFAULT '',
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'student',
+  max_devices INTEGER NOT NULL DEFAULT 2,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  device_fingerprint TEXT NOT NULL,
+  device_hardware_sig TEXT DEFAULT '',
+  device_label TEXT DEFAULT 'Web Browser',
+  device_type TEXT DEFAULT 'Desktop',
+  ip_address TEXT DEFAULT '',
+  slot_number INTEGER NOT NULL DEFAULT 1,
+  is_locked INTEGER NOT NULL DEFAULT 1,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  locked_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  unlocked_at DATETIME DEFAULT NULL,
+  unlocked_by INTEGER DEFAULT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  device_id INTEGER DEFAULT NULL,
+  session_token TEXT NOT NULL UNIQUE,
+  device_fingerprint TEXT NOT NULL,
+  device_label TEXT DEFAULT 'Web Browser',
+  ip_address TEXT DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_number TEXT NOT NULL UNIQUE,
+  user_id INTEGER DEFAULT NULL,
+  student_code TEXT DEFAULT '',
+  student_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  mobile TEXT DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'DEVICE_UNLOCK',
+  target_device_id INTEGER DEFAULT NULL,
+  attempted_device_label TEXT DEFAULT '',
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'OPEN',
+  admin_notes TEXT DEFAULT '',
+  resolved_by INTEGER DEFAULT NULL,
+  resolved_at DATETIME DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_priority INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS materials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  short_description TEXT DEFAULT '',
+  full_description TEXT DEFAULT '',
+  pillar TEXT NOT NULL DEFAULT 'BOTH',
+  msbte_course TEXT NOT NULL DEFAULT 'NONE',
+  semester TEXT DEFAULT '',
+  subject_code TEXT DEFAULT '',
+  material_type TEXT NOT NULL DEFAULT 'PDF Book',
+  language TEXT NOT NULL DEFAULT 'English',
+  page_count INTEGER NOT NULL DEFAULT 1,
+  price_inr REAL NOT NULL DEFAULT 0,
+  original_price_inr REAL DEFAULT NULL,
+  preview_pages INTEGER NOT NULL DEFAULT 2,
+  license_days INTEGER NOT NULL DEFAULT 365,
+  file_path TEXT NOT NULL,
+  cover_color TEXT DEFAULT '#4D0AA4',
+  is_featured INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  material_id INTEGER NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, material_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_number TEXT NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  total_amount REAL NOT NULL,
+  payment_method TEXT NOT NULL DEFAULT 'UPI',
+  payment_method_detail TEXT DEFAULT '',
+  payment_status TEXT NOT NULL DEFAULT 'PENDING',
+  order_status TEXT NOT NULL DEFAULT 'CREATED',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL,
+  material_id INTEGER NOT NULL,
+  price_inr REAL NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id INTEGER NOT NULL,
+  gateway TEXT NOT NULL DEFAULT 'SIMULATED',
+  gateway_txn_id TEXT NOT NULL,
+  amount REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'INITIATED',
+  raw_payload TEXT DEFAULT NULL,
+  verified_at DATETIME DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_licenses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  material_id INTEGER NOT NULL,
+  order_id INTEGER DEFAULT NULL,
+  license_key TEXT NOT NULL UNIQUE,
+  expires_at DATETIME NOT NULL,
+  is_revoked INTEGER NOT NULL DEFAULT 0,
+  last_accessed_at DATETIME DEFAULT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, material_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS reader_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  material_id INTEGER NOT NULL,
+  page_number INTEGER NOT NULL,
+  ip_address TEXT DEFAULT '',
+  user_agent TEXT DEFAULT '',
+  accessed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS mock_tests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  course_code TEXT NOT NULL DEFAULT 'ADIS',
+  subject_code TEXT DEFAULT '',
+  subject_name TEXT DEFAULT '',
+  semester TEXT DEFAULT 'Semester II',
+  description TEXT DEFAULT '',
+  duration_minutes INTEGER NOT NULL DEFAULT 45,
+  marks_per_question INTEGER NOT NULL DEFAULT 2,
+  total_marks INTEGER NOT NULL DEFAULT 70,
+  question_target INTEGER NOT NULL DEFAULT 35,
+  passing_percent INTEGER NOT NULL DEFAULT 40,
+  is_free INTEGER NOT NULL DEFAULT 1,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS mock_questions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mock_test_id INTEGER NOT NULL,
+  question_text TEXT NOT NULL,
+  option_a TEXT NOT NULL,
+  option_b TEXT NOT NULL,
+  option_c TEXT NOT NULL,
+  option_d TEXT NOT NULL,
+  correct_option TEXT NOT NULL,
+  explanation TEXT DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (mock_test_id) REFERENCES mock_tests(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS exam_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  mock_test_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+  total_questions INTEGER NOT NULL DEFAULT 0,
+  correct_count INTEGER NOT NULL DEFAULT 0,
+  obtained_marks INTEGER NOT NULL DEFAULT 0,
+  total_marks INTEGER NOT NULL DEFAULT 70,
+  score_percent REAL NOT NULL DEFAULT 0,
+  passed INTEGER NOT NULL DEFAULT 0,
+  started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  submitted_at DATETIME DEFAULT NULL,
+  expires_at DATETIME DEFAULT NULL,
+  FOREIGN KEY (mock_test_id) REFERENCES mock_tests(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS exam_answers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  attempt_id INTEGER NOT NULL,
+  question_id INTEGER NOT NULL,
+  display_order INTEGER NOT NULL DEFAULT 0,
+  option_order TEXT NOT NULL DEFAULT 'ABCD',
+  selected_option TEXT DEFAULT NULL,
+  status TEXT NOT NULL DEFAULT 'NOT_ANSWERED',
+  UNIQUE (attempt_id, question_id),
+  FOREIGN KEY (attempt_id) REFERENCES exam_attempts(id) ON DELETE CASCADE,
+  FOREIGN KEY (question_id) REFERENCES mock_questions(id) ON DELETE CASCADE
+);

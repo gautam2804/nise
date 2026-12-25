@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment files
+.env
+server/.env
+client/.env
+client/.env.local
+
+# Build outputs
+client/dist/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Uploaded/generated private storage PDFs, source PPTXs, KYC documents, and local test DB
+server/storage/materials/*.pdf
+!server/storage/materials/.gitkeep
+server/storage/source_ppts/
+documents/
+online materials.pptx
+*.pptx
+server/storage/*.db
+server/storage/*.db-*
+
+# OS files
+.DS_Store
+Thumbs.db
