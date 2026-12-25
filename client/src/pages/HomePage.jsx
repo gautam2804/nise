@@ -300,7 +300,7 @@ export default function HomePage() {
       <section className="container" style={{ marginTop: 48 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', flexWrap: 'wrap', gap: 12, marginBottom: 22 }}>
           <div>
-            <span className="badge badge-orange" style={{ marginBottom: 8 }}>Uploaded Test PDFs & Featured Resources</span>
+            <span className="badge badge-orange" style={{ marginBottom: 8 }}>Featured Study Books, PPTs &amp; MCQ Banks</span>
             <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Featured Safety & Academic Materials</h2>
           </div>
           <Link to="/catalog" className="btn btn-outline btn-sm">

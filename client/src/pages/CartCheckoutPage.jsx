@@ -282,7 +282,7 @@ export default function CartCheckoutPage({ mode = 'cart' }) {
             </h3>
             <p style={{ fontSize: 12.5, color: 'var(--nise-muted)', margin: '0 0 16px' }}>
               {paymentConfig.razorpayEnabled
-                ? `Instant unlock in My Library (${paymentConfig.mode === 'live' ? 'Live' : 'Test Mode'}) — supports UPI, GPay, PhonePe, Cards & NetBanking.`
+                ? 'Instant unlock in My Library — supports UPI, GPay, PhonePe, Cards & NetBanking.'
                 : 'Payment gateway setup is currently pending.'}
             </p>
 
