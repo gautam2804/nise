@@ -3,14 +3,63 @@ import fsSync from 'fs';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import * as mupdf from 'mupdf';
 import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
+
+let mupdfPromise = null;
+async function getMuPdf() {
+  if (!mupdfPromise) {
+    mupdfPromise = import('mupdf');
+  }
+  return mupdfPromise;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const STORAGE_DIR = path.resolve(__dirname, '../../storage/materials');
+const DEFAULT_LOCAL_STORAGE_DIR = path.resolve(__dirname, '../../storage/materials');
 export const CLIENT_TEST_PDF_DIR = path.resolve(__dirname, '../../../client/public/PDF\'s');
+
+function discoverCandidateDirs() {
+  const dirs = [];
+  if (process.env.MATERIALS_STORAGE_DIR) {
+    dirs.push(path.resolve(process.env.MATERIALS_STORAGE_DIR));
+  }
+  // Prefer persistent Hostinger folders outside versioned hbuilds & synced public_html
+  let cursor = __dirname;
+  for (let i = 0; i < 8; i += 1) {
+    const niseMat = path.join(cursor, 'nise_materials');
+    if (fsSync.existsSync(niseMat)) dirs.push(niseMat);
+    const niseStoreMat = path.join(cursor, 'nise_storage', 'materials');
+    if (fsSync.existsSync(niseStoreMat)) dirs.push(niseStoreMat);
+    const pubMat = path.join(cursor, 'public_html', 'storage', 'materials');
+    if (fsSync.existsSync(pubMat)) dirs.push(pubMat);
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    cursor = parent;
+  }
+  dirs.push(DEFAULT_LOCAL_STORAGE_DIR);
+  dirs.push(path.resolve(process.cwd(), 'storage', 'materials'));
+  dirs.push(CLIENT_TEST_PDF_DIR);
+  return Array.from(new Set(dirs));
+}
+
+export const STORAGE_DIR = (() => {
+  if (process.env.MATERIALS_STORAGE_DIR) return path.resolve(process.env.MATERIALS_STORAGE_DIR);
+  let cursor = __dirname;
+  for (let i = 0; i < 8; i += 1) {
+    const niseMat = path.join(cursor, 'nise_materials');
+    if (fsSync.existsSync(niseMat)) return niseMat;
+    const niseStoreMat = path.join(cursor, 'nise_storage', 'materials');
+    if (fsSync.existsSync(niseStoreMat)) return niseStoreMat;
+    const pubMat = path.join(cursor, 'public_html', 'storage', 'materials');
+    if (fsSync.existsSync(pubMat)) return pubMat;
+    const parent = path.dirname(cursor);
+    if (parent === cursor) break;
+    cursor = parent;
+  }
+  return DEFAULT_LOCAL_STORAGE_DIR;
+})();
+
 const DRM_SECRET = process.env.DRM_TOKEN_SECRET || 'dev_nise_drm_secret_change_me';
 
 // Cache up to 6 opened PDFs in memory so 40-50MB books turn pages in milliseconds
@@ -18,16 +67,15 @@ const docCache = new Map();
 
 export function resolveMaterialPath(relativeFilePath) {
   const safeName = path.basename(relativeFilePath);
-  const primary = path.join(STORAGE_DIR, safeName);
-  if (fsSync.existsSync(primary)) return primary;
-
-  const clientFallback = path.join(CLIENT_TEST_PDF_DIR, safeName);
-  if (fsSync.existsSync(clientFallback)) return clientFallback;
-
-  return primary;
+  for (const dir of discoverCandidateDirs()) {
+    const candidate = path.join(dir, safeName);
+    if (fsSync.existsSync(candidate)) return candidate;
+  }
+  return path.join(STORAGE_DIR, safeName);
 }
 
 async function getCachedMuPdfDoc(fullPath) {
+  const mupdf = await getMuPdf();
   const stat = await fs.stat(fullPath);
   const cached = docCache.get(fullPath);
   if (cached && cached.mtimeMs === stat.mtimeMs) {
@@ -86,6 +134,7 @@ export async function renderProtectedSinglePage({
     throw new Error(`Invalid page number ${pageNumber}. Document has ${totalPages} pages.`);
   }
 
+  const mupdf = await getMuPdf();
   const singleDoc = new mupdf.PDFDocument();
   singleDoc.graftPage(0, srcPdf, pageNumber - 1);
   const singlePageBytes = singleDoc.saveToBuffer('compress').asUint8Array();

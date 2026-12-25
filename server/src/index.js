@@ -15,7 +15,8 @@ import supportRoutes from './routes/support.js';
 dotenv.config();
 
 const app = express();
-const PORT = Number(process.env.PORT || 5000);
+const PORT = process.env.PORT || 5000;
+let lastBootstrapError = null;
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
@@ -48,10 +49,17 @@ app.get('/api/health', async (_req, res) => {
     res.json({
       ok: true,
       database: DB_CLIENT === 'mysql' ? 'mysql-connected' : 'local-sqlite-connected',
+      seedError: lastBootstrapError,
       service: 'NISE Digital Knowledge Platform API'
     });
   } catch (err) {
-    res.status(500).json({ ok: false, database: 'disconnected', error: err.message });
+    res.status(500).json({
+      ok: false,
+      database: 'disconnected',
+      dbHost: process.env.DB_HOST || 'localhost',
+      error: err.message,
+      seedError: lastBootstrapError
+    });
   }
 });
 
@@ -69,19 +77,22 @@ app.use((err, _req, res, _next) => {
 });
 
 async function bootstrap() {
-  await runSeed({ onlyIfEmpty: true });
-  // Auto-purge mock test records older than 6 months (180 days) on startup & every 24h
-  await purgeExpiredMockTestAttempts().catch(() => {});
-  setInterval(() => {
-    purgeExpiredMockTestAttempts().catch(() => {});
-  }, 24 * 60 * 60 * 1000).unref();
-
   app.listen(PORT, () => {
-    console.log(`NISE Knowledge Platform API running on http://localhost:${PORT} (DB mode: ${DB_CLIENT})`);
+    console.log(`NISE Knowledge Platform API running on port/socket ${PORT} (DB mode: ${DB_CLIENT})`);
   });
+
+  try {
+    await runSeed({ onlyIfEmpty: true });
+    lastBootstrapError = null;
+    // Auto-purge mock test records older than 6 months (180 days) on startup & every 24h
+    await purgeExpiredMockTestAttempts().catch(() => {});
+    setInterval(() => {
+      purgeExpiredMockTestAttempts().catch(() => {});
+    }, 24 * 60 * 60 * 1000).unref();
+  } catch (err) {
+    lastBootstrapError = err.message || String(err);
+    console.error('Database bootstrap warning:', err);
+  }
 }
 
-bootstrap().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+bootstrap();

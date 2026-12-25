@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { DatabaseSync } from 'node:sqlite';
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
 
@@ -19,6 +18,18 @@ export const DB_CLIENT =
 let mysqlPool = null;
 let sqliteDb = null;
 
+async function getSqliteDb() {
+  if (!sqliteDb) {
+    const { DatabaseSync } = await import('node:sqlite');
+    const storageDir = path.resolve(__dirname, '../../storage');
+    fs.mkdirSync(storageDir, { recursive: true });
+    const dbPath = path.join(storageDir, 'nise_local.db');
+    sqliteDb = new DatabaseSync(dbPath);
+    sqliteDb.exec('PRAGMA foreign_keys = ON;');
+  }
+  return sqliteDb;
+}
+
 if (DB_CLIENT === 'mysql') {
   mysqlPool = mysql.createPool({
     host: process.env.DB_HOST || 'localhost',
@@ -32,12 +43,6 @@ if (DB_CLIENT === 'mysql') {
     multipleStatements: true,
     ...(process.env.DB_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {})
   });
-} else {
-  const storageDir = path.resolve(__dirname, '../../storage');
-  fs.mkdirSync(storageDir, { recursive: true });
-  const dbPath = path.join(storageDir, 'nise_local.db');
-  sqliteDb = new DatabaseSync(dbPath);
-  sqliteDb.exec('PRAGMA foreign_keys = ON;');
 }
 
 /**
@@ -85,10 +90,11 @@ function normalizeParams(params = []) {
   });
 }
 
-function runSqlite(sql, params = []) {
+async function runSqlite(sql, params = []) {
+  const dbInst = await getSqliteDb();
   const adapted = adaptSqlForSqlite(sql);
   const cleanParams = normalizeParams(params);
-  const stmt = sqliteDb.prepare(adapted);
+  const stmt = dbInst.prepare(adapted);
   const isSelect = /^\s*(SELECT|PRAGMA|WITH)\b/i.test(adapted);
   if (isSelect) {
     return stmt.all(...cleanParams);
@@ -112,7 +118,8 @@ export async function execBatch(sql) {
   if (DB_CLIENT === 'mysql') {
     await mysqlPool.query(sql);
   } else {
-    sqliteDb.exec(sql);
+    const dbInst = await getSqliteDb();
+    dbInst.exec(sql);
   }
 }
 
@@ -120,21 +127,22 @@ export async function getConnection() {
   if (DB_CLIENT === 'mysql') {
     return mysqlPool.getConnection();
   }
+  const dbInst = await getSqliteDb();
   // Lightweight SQLite transaction-compatible connection wrapper
   return {
     async beginTransaction() {
-      sqliteDb.exec('BEGIN IMMEDIATE');
+      dbInst.exec('BEGIN IMMEDIATE');
     },
     async execute(sql, params = []) {
-      const res = runSqlite(sql, params);
+      const res = await runSqlite(sql, params);
       return [res];
     },
     async commit() {
-      sqliteDb.exec('COMMIT');
+      dbInst.exec('COMMIT');
     },
     async rollback() {
       try {
-        sqliteDb.exec('ROLLBACK');
+        dbInst.exec('ROLLBACK');
       } catch {
         // ignore if no active transaction
       }

@@ -20,7 +20,7 @@ const upload = multer({
       cb(null, `${Date.now()}_${safe}`);
     }
   }),
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB max
+  limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB max
   fileFilter: (_req, file, cb) => {
     if (path.extname(file.originalname).toLowerCase() !== '.pdf') {
       return cb(new Error('Only PDF files are supported for DRM protected streaming. Please export PPTs to PDF before uploading.'));
