@@ -76,7 +76,7 @@ export function AuthProvider({ children }) {
       await refreshCart();
       return data.user;
     } catch (err) {
-      const isServerUnreachable = !err.status || err.status >= 500;
+      const isServerUnreachable = !err.status || err.status >= 502;
       if (isServerUnreachable) {
         throw new Error('Unable to reach NISE server. Please try again in a moment.');
       }

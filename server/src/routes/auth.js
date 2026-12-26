@@ -226,9 +226,10 @@ router.post('/login', async (req, res) => {
         }
 
         boundDeviceId = fpMatch.id;
+        const nextHardwareSig = deviceHardwareSig || fpMatch.device_hardware_sig || '';
         await query(
-          'UPDATE user_devices SET last_seen_at = NOW(), ip_address = ?, device_hardware_sig = COALESCE(NULLIF(?, \'\'), device_hardware_sig) WHERE id = ?',
-          [req.ip || '', deviceHardwareSig, boundDeviceId]
+          'UPDATE user_devices SET last_seen_at = NOW(), ip_address = ?, device_hardware_sig = ? WHERE id = ?',
+          [req.ip || '', nextHardwareSig, boundDeviceId]
         );
         // Rotate previous browser session token only for this same locked device
         await query(

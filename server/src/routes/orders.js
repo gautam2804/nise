@@ -404,10 +404,17 @@ export async function razorpayWebhookHandler(req, res) {
               "UPDATE orders SET payment_method = ?, payment_method_detail = ?, payment_status = 'PAID', order_status = 'COMPLETED' WHERE id = ?",
               [methodInfo.method, methodInfo.detail, ord.id]
             );
-            await conn.execute(
-              "UPDATE payments SET gateway_txn_id = COALESCE(?, gateway_txn_id), status = 'VERIFIED', raw_payload = ?, verified_at = NOW() WHERE order_id = ?",
-              [rzpPaymentId || null, JSON.stringify({ rzpOrderId, rzpPaymentId, ...methodInfo.summary }), ord.id]
-            );
+            if (rzpPaymentId) {
+              await conn.execute(
+                "UPDATE payments SET gateway_txn_id = ?, status = 'VERIFIED', raw_payload = ?, verified_at = NOW() WHERE order_id = ?",
+                [rzpPaymentId, JSON.stringify({ rzpOrderId, rzpPaymentId, ...methodInfo.summary }), ord.id]
+              );
+            } else {
+              await conn.execute(
+                "UPDATE payments SET status = 'VERIFIED', raw_payload = ?, verified_at = NOW() WHERE order_id = ?",
+                [JSON.stringify({ rzpOrderId, ...methodInfo.summary }), ord.id]
+              );
+            }
             await issueLicensesForOrder(conn, {
               orderId: ord.id,
               userId: ord.user_id,
