@@ -485,7 +485,8 @@ export const FALLBACK_MOCK_TESTS = [
     marks_per_question: 2,
     total_marks: 70,
     question_count: 35,
-    passing_percent: 40
+    passing_percent: 40,
+    is_unlocked: false
   })),
   ...Array.from({ length: 9 }, (_, i) => ({
     id: i + 10,
@@ -500,6 +501,7 @@ export const FALLBACK_MOCK_TESTS = [
     marks_per_question: 2,
     total_marks: 70,
     question_count: 35,
-    passing_percent: 40
+    passing_percent: 40,
+    is_unlocked: false
   }))
 ];

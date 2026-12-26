@@ -5,6 +5,90 @@ import { authenticate, optionalAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 const DEFAULT_RETENTION_DAYS = Number(process.env.MOCK_TEST_RETENTION_DAYS || 180);
+const REQUIRED_EXAM_CATEGORY_SLUGS = ['textbooks', 'question-banks'];
+
+async function getActiveOwnedMaterialIds(userId) {
+  if (!userId) return new Set();
+  const rows = await query(
+    'SELECT material_id, expires_at FROM user_licenses WHERE user_id = ? AND is_revoked = 0',
+    [userId]
+  );
+  const now = new Date();
+  const owned = new Set();
+  for (const r of rows) {
+    if (parseDbDate(r.expires_at) > now) {
+      owned.add(Number(r.material_id));
+    }
+  }
+  return owned;
+}
+
+async function getSubjectAccessMap(user) {
+  const reqMaterials = await query(
+    `SELECT m.id, m.title, m.slug, m.subject_code, m.material_type, m.price_inr, m.original_price_inr,
+            c.slug AS category_slug, c.name AS category_name
+     FROM materials m
+     JOIN categories c ON c.id = m.category_id
+     WHERE m.is_active = 1 AND c.slug IN ('textbooks', 'question-banks') AND m.subject_code <> ''
+     ORDER BY m.subject_code ASC, CASE WHEN c.slug = 'textbooks' THEN 0 ELSE 1 END ASC`
+  );
+
+  const ownedIds = user && user.role !== 'admin' ? await getActiveOwnedMaterialIds(user.id) : new Set();
+  const bySubject = {};
+
+  for (const m of reqMaterials) {
+    const code = String(m.subject_code || '').trim();
+    if (!code) continue;
+    if (!bySubject[code]) {
+      bySubject[code] = {
+        subjectCode: code,
+        isUnlocked: false,
+        hasTextbook: false,
+        hasMcqBook: false,
+        requiredMaterials: [],
+        missingMaterials: []
+      };
+    }
+    const isOwned = user?.role === 'admin' ? true : ownedIds.has(Number(m.id));
+    const item = {
+      id: m.id,
+      title: m.title,
+      slug: m.slug,
+      subject_code: code,
+      material_type: m.material_type,
+      category_slug: m.category_slug,
+      category_name: m.category_name,
+      price_inr: Number(m.price_inr),
+      original_price_inr: m.original_price_inr ? Number(m.original_price_inr) : null,
+      is_owned: isOwned
+    };
+    bySubject[code].requiredMaterials.push(item);
+    if (!isOwned) bySubject[code].missingMaterials.push(item);
+    if (m.category_slug === 'textbooks' && isOwned) bySubject[code].hasTextbook = true;
+    if (m.category_slug === 'question-banks' && isOwned) bySubject[code].hasMcqBook = true;
+  }
+
+  for (const entry of Object.values(bySubject)) {
+    entry.isUnlocked = user?.role === 'admin' ? true : Boolean(entry.hasTextbook && entry.hasMcqBook);
+  }
+
+  return bySubject;
+}
+
+async function checkSubjectExamAccess(user, subjectCode) {
+  const code = String(subjectCode || '').trim();
+  const map = await getSubjectAccessMap(user);
+  return (
+    map[code] || {
+      subjectCode: code,
+      isUnlocked: user?.role === 'admin',
+      hasTextbook: false,
+      hasMcqBook: false,
+      requiredMaterials: [],
+      missingMaterials: []
+    }
+  );
+}
 
 function parseDbDate(val) {
   if (!val) return new Date(0);
@@ -127,7 +211,7 @@ async function finalizeAndGradeAttempt(attempt, exam) {
 
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const tests = await query(`
+    const rawTests = await query(`
       SELECT mt.*, COUNT(mq.id) AS question_count
       FROM mock_tests mt
       LEFT JOIN mock_questions mq ON mq.mock_test_id = mt.id
@@ -135,6 +219,21 @@ router.get('/', optionalAuth, async (req, res) => {
       GROUP BY mt.id
       ORDER BY mt.id ASC
     `);
+
+    const subjectAccess = await getSubjectAccessMap(req.user);
+    const tests = rawTests.map((t) => {
+      const acc = subjectAccess[String(t.subject_code || '').trim()] || {
+        isUnlocked: req.user?.role === 'admin',
+        requiredMaterials: [],
+        missingMaterials: []
+      };
+      return {
+        ...t,
+        is_unlocked: Boolean(acc.isUnlocked),
+        required_materials: acc.requiredMaterials,
+        missing_materials: acc.missingMaterials
+      };
+    });
 
     let myAttempts = [];
     if (req.user) {
@@ -163,7 +262,7 @@ router.get('/', optionalAuth, async (req, res) => {
       });
     }
 
-    res.json({ tests, myAttempts });
+    res.json({ tests, myAttempts, subjectAccess });
   } catch (err) {
     console.error('Exams list error:', err);
     res.status(500).json({ error: 'Failed to load mock tests.' });
@@ -175,6 +274,18 @@ router.post('/:examId/start', authenticate, async (req, res) => {
     const tests = await query('SELECT * FROM mock_tests WHERE id = ? AND is_active = 1 LIMIT 1', [req.params.examId]);
     if (!tests.length) return res.status(404).json({ error: 'Mock test not found.' });
     const exam = tests[0];
+
+    const access = await checkSubjectExamAccess(req.user, exam.subject_code);
+    if (!access.isUnlocked) {
+      return res.status(403).json({
+        code: 'EXAM_MATERIALS_REQUIRED',
+        subjectCode: exam.subject_code,
+        subjectName: exam.subject_name,
+        requiredMaterials: access.requiredMaterials,
+        missingMaterials: access.missingMaterials,
+        error: `To unlock ${exam.subject_name || 'this subject'} (${exam.subject_code}) mock tests for free, please purchase both the Textbook and MCQ Question Bank for Subject ${exam.subject_code}.`
+      });
+    }
 
     // Enforce strict 1 attempt per mock test (no retest allowed)
     const submitted = await query(
@@ -299,11 +410,21 @@ router.put('/attempts/:attemptId/answer', authenticate, async (req, res) => {
   try {
     const { questionId, selectedOption = null, status = 'ANSWERED' } = req.body;
     const attempts = await query(
-      "SELECT * FROM exam_attempts WHERE id = ? AND user_id = ? AND status = 'IN_PROGRESS' LIMIT 1",
+      `SELECT ea.*, mt.subject_code, mt.subject_name
+       FROM exam_attempts ea
+       JOIN mock_tests mt ON mt.id = ea.mock_test_id
+       WHERE ea.id = ? AND ea.user_id = ? AND ea.status = 'IN_PROGRESS' LIMIT 1`,
       [req.params.attemptId, req.user.id]
     );
     if (!attempts.length) {
       return res.status(404).json({ error: 'Active exam attempt not found.' });
+    }
+    const access = await checkSubjectExamAccess(req.user, attempts[0].subject_code);
+    if (!access.isUnlocked) {
+      return res.status(403).json({
+        code: 'EXAM_MATERIALS_REQUIRED',
+        error: `Active licenses for both Textbook and MCQ Book (${attempts[0].subject_code}) are required to continue this exam.`
+      });
     }
 
     const validStatus = ['NOT_ANSWERED', 'ANSWERED', 'MARKED_REVIEW'].includes(status) ? status : 'ANSWERED';
@@ -337,6 +458,13 @@ router.post('/attempts/:attemptId/submit', authenticate, async (req, res) => {
     const attempt = attempts[0];
 
     const [exam] = await query('SELECT * FROM mock_tests WHERE id = ?', [attempt.mock_test_id]);
+    const access = await checkSubjectExamAccess(req.user, exam?.subject_code);
+    if (!access.isUnlocked) {
+      return res.status(403).json({
+        code: 'EXAM_MATERIALS_REQUIRED',
+        error: `Active licenses for both Textbook and MCQ Book (${exam?.subject_code}) are required to submit this exam.`
+      });
+    }
     const result = await finalizeAndGradeAttempt(attempt, exam);
 
     res.json({ result });

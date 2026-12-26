@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ClipboardCheck, RefreshCw, Clock, Award, ArrowRight, UserCheck, Eye, EyeOff, Lock, CheckCircle2 } from 'lucide-react';
+import { ClipboardCheck, RefreshCw, Clock, Award, ArrowRight, UserCheck, Eye, EyeOff, Lock, CheckCircle2, BookOpen, ShoppingCart, X } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MOCK_TESTS } from '../data/fallbackData.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -13,6 +13,8 @@ export default function MockTestPortalPage() {
   const subjectFilter = searchParams.get('subject') || 'ALL';
   const [tests, setTests] = useState(FALLBACK_MOCK_TESTS);
   const [attempts, setAttempts] = useState([]);
+  const [subjectAccess, setSubjectAccess] = useState({});
+  const [unlockPromptTest, setUnlockPromptTest] = useState(null);
   const [authTab, setAuthTab] = useState('login');
   const [captcha, setCaptcha] = useState(null);
   const [captchaInput, setCaptchaInput] = useState('');
@@ -46,8 +48,10 @@ export default function MockTestPortalPage() {
       const data = await apiRequest('/exams');
       if (data.tests?.length) setTests(data.tests);
       setAttempts(data.myAttempts || []);
+      setSubjectAccess(data.subjectAccess || {});
     } catch {
       setTests(FALLBACK_MOCK_TESTS);
+      setSubjectAccess({});
     }
   }
 
@@ -122,7 +126,7 @@ export default function MockTestPortalPage() {
             Diploma in Industrial Safety — 18 Mock Tests
           </h1>
           <p style={{ margin: 0, fontSize: 14, color: '#E2E8F0', maxWidth: 680 }}>
-            <strong>35 Questions per test • 2 Marks each • Total 70 Marks</strong> — Subjects: Construction Safety (28214) & Safety In Engineering Industries (28215).
+            <strong>35 Questions per test • 2 Marks each • Total 70 Marks</strong> — Subjects: Construction Safety (28214) &amp; Safety In Engineering Industries (28215). Unlocks <strong>FREE</strong> for each subject once you own both its <strong>Study Book (Textbook)</strong> and <strong>MCQ Question Bank</strong>.
           </p>
         </div>
         {user && (
@@ -302,69 +306,136 @@ export default function MockTestPortalPage() {
           </div>
         </div>
       ) : (
-        <div className="mocktest-layout">
-          <div>
-            <h2 style={{ margin: '0 0 14px', fontSize: 21 }}>
-              Available Mock Tests ({filteredTests.length})
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
-              {filteredTests.map((t) => {
-                const submittedAttempt = attempts.find((a) => a.mock_test_id === t.id && a.status === 'SUBMITTED');
-                const inProgressAttempt = attempts.find((a) => a.mock_test_id === t.id && a.status === 'IN_PROGRESS');
+        <>
+          {Object.keys(subjectAccess).length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14, marginBottom: 22 }}>
+              {Object.values(subjectAccess)
+                .filter((sa) => subjectFilter === 'ALL' || sa.subjectCode === subjectFilter)
+                .map((sa) => {
+                  const subjTitle = sa.subjectCode === '28214' ? 'Construction Safety' : sa.subjectCode === '28215' ? 'Safety In Engineering Industries' : `Subject ${sa.subjectCode}`;
+                  return (
+                    <div
+                      key={sa.subjectCode}
+                      className="card"
+                      style={{
+                        padding: 16,
+                        borderLeft: sa.isUnlocked ? '4px solid #16A34A' : '4px solid #F97316',
+                        background: sa.isUnlocked ? '#F0FDF4' : '#FFFBF5'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                        <strong style={{ fontSize: 14.5 }}>
+                          Sub Code {sa.subjectCode} — {subjTitle}
+                        </strong>
+                        {sa.isUnlocked ? (
+                          <span className="badge badge-green"><CheckCircle2 size={12} /> All 9 Mock Tests Unlocked Free</span>
+                        ) : (
+                          <span className="badge badge-orange"><Lock size={12} /> Locked • Textbook + MCQ Book Required</span>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {sa.requiredMaterials.map((rm) => (
+                          <div key={rm.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontSize: 12.5, background: '#fff', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--nise-border)' }}>
+                            <span style={{ fontWeight: 600 }}>
+                              <BookOpen size={13} style={{ verticalAlign: 'text-bottom', marginRight: 5, color: '#4D0AA4' }} />
+                              {rm.material_type}: {rm.title}
+                            </span>
+                            {rm.is_owned ? (
+                              <span className="badge badge-green" style={{ fontSize: 11 }}>Purchased ✓</span>
+                            ) : (
+                              <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                                <Link to={`/materials/${rm.slug}`} className="btn btn-outline btn-sm" style={{ padding: '3px 8px', fontSize: 11.5 }}>
+                                  View
+                                </Link>
+                                <Link to={`/checkout?direct=${rm.id}`} className="btn btn-orange btn-sm" style={{ padding: '3px 8px', fontSize: 11.5 }}>
+                                  Buy ₹{Number(rm.price_inr).toFixed(0)}
+                                </Link>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
 
-                return (
-                  <div key={t.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <span className="badge badge-purple">Code: {t.subject_code || t.course_code}</span>
+          <div className="mocktest-layout">
+            <div>
+              <h2 style={{ margin: '0 0 14px', fontSize: 21 }}>
+                Available Mock Tests ({filteredTests.length})
+              </h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 14 }}>
+                {filteredTests.map((t) => {
+                  const submittedAttempt = attempts.find((a) => a.mock_test_id === t.id && a.status === 'SUBMITTED');
+                  const inProgressAttempt = attempts.find((a) => a.mock_test_id === t.id && a.status === 'IN_PROGRESS');
+                  const isUnlocked = Boolean(t.is_unlocked);
+
+                  return (
+                    <div key={t.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <span className="badge badge-purple">Code: {t.subject_code || t.course_code}</span>
+                        {submittedAttempt ? (
+                          <span className={`badge ${submittedAttempt.passed ? 'badge-green' : 'badge-red'}`}>
+                            <CheckCircle2 size={12} /> {submittedAttempt.obtained_marks}/{submittedAttempt.total_marks} ({submittedAttempt.score_percent}%)
+                          </span>
+                        ) : isUnlocked ? (
+                          <span className="badge badge-green"><Clock size={12} /> Unlocked Free • {t.duration_minutes} Mins</span>
+                        ) : (
+                          <span className="badge badge-orange"><Lock size={12} /> Books Required</span>
+                        )}
+                      </div>
+                      <h3 style={{ margin: 0, fontSize: 16 }}>{t.title}</h3>
+                      <div style={{ fontSize: 12.5, color: 'var(--nise-muted)' }}>
+                        <strong>{t.question_count} Questions</strong> • <strong>{t.marks_per_question || 2} Marks Each</strong> • Total <strong>{t.total_marks || 70} Marks</strong>
+                      </div>
                       {submittedAttempt ? (
-                        <span className={`badge ${submittedAttempt.passed ? 'badge-green' : 'badge-red'}`}>
-                          <CheckCircle2 size={12} /> {submittedAttempt.obtained_marks}/{submittedAttempt.total_marks} ({submittedAttempt.score_percent}%)
-                        </span>
-                      ) : (
-                        <span className="badge badge-orange"><Clock size={12} /> {t.duration_minutes} Mins</span>
-                      )}
-                    </div>
-                    <h3 style={{ margin: 0, fontSize: 16 }}>{t.title}</h3>
-                    <div style={{ fontSize: 12.5, color: 'var(--nise-muted)' }}>
-                      <strong>{t.question_count} Questions</strong> • <strong>{t.marks_per_question || 2} Marks Each</strong> • Total <strong>{t.total_marks || 70} Marks</strong>
-                    </div>
-                    {submittedAttempt ? (
-                      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <div style={{ fontSize: 11.5, color: '#64748B', display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <Lock size={12} /> 1/1 Attempt Used • Retest disabled
+                        <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <div style={{ fontSize: 11.5, color: '#64748B', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <Lock size={12} /> 1/1 Attempt Used • Retest disabled
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/mock-test/${t.id}/take?attemptId=${submittedAttempt.id}`)}
+                            className="btn btn-outline btn-sm"
+                          >
+                            View Result & Answers <ArrowRight size={14} />
+                          </button>
                         </div>
+                      ) : !isUnlocked ? (
                         <button
                           type="button"
-                          onClick={() => navigate(`/mock-test/${t.id}/take?attemptId=${submittedAttempt.id}`)}
-                          className="btn btn-outline btn-sm"
+                          onClick={() => setUnlockPromptTest(t)}
+                          className="btn btn-orange btn-sm"
+                          style={{ marginTop: 'auto' }}
                         >
-                          View Result & Answers <ArrowRight size={14} />
+                          <Lock size={14} /> Purchase Books to Unlock Free
                         </button>
-                      </div>
-                    ) : inProgressAttempt ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/mock-test/${t.id}/take`)}
-                        className="btn btn-orange btn-sm"
-                        style={{ marginTop: 'auto' }}
-                      >
-                        Resume Exam <ArrowRight size={14} />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/mock-test/${t.id}/take`)}
-                        className="btn btn-primary btn-sm"
-                        style={{ marginTop: 'auto' }}
-                      >
-                        Start Exam (1 Attempt Only) <ArrowRight size={14} />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
+                      ) : inProgressAttempt ? (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/mock-test/${t.id}/take`)}
+                          className="btn btn-orange btn-sm"
+                          style={{ marginTop: 'auto' }}
+                        >
+                          Resume Exam <ArrowRight size={14} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/mock-test/${t.id}/take`)}
+                          className="btn btn-primary btn-sm"
+                          style={{ marginTop: 'auto' }}
+                        >
+                          Start Exam (1 Attempt Only) <ArrowRight size={14} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8 }}>
@@ -412,6 +483,76 @@ export default function MockTestPortalPage() {
             </div>
           </div>
         </div>
+
+        {unlockPromptTest && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 23, 42, 0.72)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 16
+            }}
+            onClick={() => setUnlockPromptTest(null)}
+          >
+            <div
+              className="card"
+              style={{ maxWidth: 560, width: '100%', padding: 26, borderTop: '5px solid #F97316' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, marginBottom: 10 }}>
+                <div>
+                  <span className="badge badge-orange" style={{ marginBottom: 6 }}>
+                    <Lock size={12} /> Purchase Required to Unlock Mock Test
+                  </span>
+                  <h3 style={{ margin: 0, fontSize: 19 }}>{unlockPromptTest.title}</h3>
+                </div>
+                <button type="button" onClick={() => setUnlockPromptTest(null)} className="btn btn-ghost btn-sm" aria-label="Close">
+                  <X size={18} />
+                </button>
+              </div>
+
+              <p style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.6, margin: '0 0 16px' }}>
+                Mock tests for <strong>Subject {unlockPromptTest.subject_code} ({unlockPromptTest.subject_name})</strong> become <strong>FREE</strong> only after you purchase <strong>both the Textbook (Study Book) and the MCQ Question Bank</strong> of this subject:
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
+                {(unlockPromptTest.required_materials || []).map((rm) => (
+                  <div key={rm.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--nise-border)', background: rm.is_owned ? '#F0FDF4' : '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 13.5 }}>{rm.title}</div>
+                      <div style={{ fontSize: 12, color: 'var(--nise-muted)' }}>{rm.material_type} • ₹{Number(rm.price_inr).toFixed(0)}</div>
+                    </div>
+                    {rm.is_owned ? (
+                      <span className="badge badge-green"><CheckCircle2 size={12} /> Purchased ✓</span>
+                    ) : (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <Link to={`/materials/${rm.slug}`} className="btn btn-outline btn-sm">
+                          Details
+                        </Link>
+                        <Link to={`/checkout?direct=${rm.id}`} className="btn btn-orange btn-sm">
+                          <ShoppingCart size={13} /> Buy ₹{Number(rm.price_inr).toFixed(0)}
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <Link to={`/catalog?subject=${unlockPromptTest.subject_code}`} className="btn btn-primary btn-sm">
+                  Browse Subject {unlockPromptTest.subject_code} Materials
+                </Link>
+                <button type="button" onClick={() => setUnlockPromptTest(null)} className="btn btn-ghost btn-sm">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        </>
       )}
     </div>
   );

@@ -12,7 +12,9 @@ import {
   Maximize2,
   ShieldAlert,
   FileCheck2,
-  AlertTriangle
+  AlertTriangle,
+  BookOpen,
+  ShoppingCart
 } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MOCK_TESTS, FALLBACK_QUESTIONS_28214, FALLBACK_QUESTIONS_28215 } from '../data/fallbackData.js';
@@ -36,6 +38,7 @@ export default function ExamRunnerPage() {
   const [result, setResult] = useState(null);
   const [resultCandidate, setResultCandidate] = useState(null);
   const [lockedNotice, setLockedNotice] = useState('');
+  const [requiredBlock, setRequiredBlock] = useState(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState('');
@@ -48,7 +51,7 @@ export default function ExamRunnerPage() {
 
   // Toggle distraction-free exam mode (hides Navbar & Footer while reading instructions or taking active exam)
   useEffect(() => {
-    const inDistractionFreeMode = !result && !error;
+    const inDistractionFreeMode = !result && !error && !requiredBlock;
     if (inDistractionFreeMode) {
       document.body.classList.add('nise-exam-active');
     } else {
@@ -63,7 +66,7 @@ export default function ExamRunnerPage() {
         document.exitFullscreen?.().catch(() => {});
       }
     };
-  }, [result, error]);
+  }, [result, error, requiredBlock]);
 
   // Initial load: either view a saved result OR check test status & show Pre-Exam Instructions
   useEffect(() => {
@@ -113,6 +116,14 @@ export default function ExamRunnerPage() {
             setResult(resData.result);
             setResultCandidate(resData.candidate || null);
           }
+        } else if (found.is_unlocked === false) {
+          setRequiredBlock({
+            subjectCode: found.subject_code,
+            subjectName: found.subject_name,
+            title: found.title,
+            message: `To unlock ${found.subject_name || 'this subject'} (${found.subject_code}) mock tests for free, please purchase both the Textbook (Study Book) and MCQ Question Bank for Subject ${found.subject_code}.`,
+            requiredMaterials: found.required_materials || []
+          });
         }
       } catch (err) {
         if (cancelled) return;
@@ -169,7 +180,18 @@ export default function ExamRunnerPage() {
       setAnswers(map);
       setIsFullscreen(Boolean(document.fullscreenElement || document.webkitFullscreenElement));
     } catch (err) {
-      if (err.data?.code === 'TEST_ALREADY_COMPLETED' && err.data?.attemptId) {
+      if (err.data?.code === 'EXAM_MATERIALS_REQUIRED') {
+        if (document.fullscreenElement) {
+          document.exitFullscreen?.().catch(() => {});
+        }
+        setRequiredBlock({
+          subjectCode: err.data.subjectCode || examInfo?.subject_code,
+          subjectName: err.data.subjectName || examInfo?.subject_name,
+          title: examInfo?.title,
+          message: err.message,
+          requiredMaterials: err.data.requiredMaterials || []
+        });
+      } else if (err.data?.code === 'TEST_ALREADY_COMPLETED' && err.data?.attemptId) {
         setLockedNotice(err.message);
         try {
           const d = await apiRequest(`/exams/attempts/${err.data.attemptId}/result`);
@@ -357,6 +379,74 @@ export default function ExamRunnerPage() {
       <div className="container" style={{ padding: '48px 20px', maxWidth: 600 }}>
         <div className="alert alert-error">{error}</div>
         <Link to="/mock-test" className="btn btn-primary btn-sm">Back to Mock Test Portal</Link>
+      </div>
+    );
+  }
+
+  if (requiredBlock) {
+    return (
+      <div className="container" style={{ padding: '42px 16px', maxWidth: 720 }}>
+        <div className="card" style={{ padding: 28, borderTop: '5px solid #F97316' }}>
+          <span className="badge badge-orange" style={{ marginBottom: 10 }}>
+            <Lock size={13} /> Mock Test Locked — Required Books Not Purchased
+          </span>
+          <h1 style={{ margin: '0 0 8px', fontSize: 23, fontWeight: 800 }}>
+            {requiredBlock.title || `Subject ${requiredBlock.subjectCode} Mock Test`}
+          </h1>
+          <p style={{ margin: '0 0 20px', color: '#475569', fontSize: 14.5, lineHeight: 1.6 }}>
+            {requiredBlock.message}
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
+            {(requiredBlock.requiredMaterials || []).map((rm) => (
+              <div
+                key={rm.id}
+                style={{
+                  padding: 14,
+                  borderRadius: 12,
+                  border: '1px solid var(--nise-border)',
+                  background: rm.is_owned ? '#F0FDF4' : '#F8FAFC',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap'
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+                    <BookOpen size={15} style={{ verticalAlign: 'text-bottom', marginRight: 6, color: '#4D0AA4' }} />
+                    {rm.title}
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--nise-muted)' }}>
+                    {rm.material_type} • ₹{Number(rm.price_inr).toFixed(0)}
+                  </div>
+                </div>
+                {rm.is_owned ? (
+                  <span className="badge badge-green"><CheckCircle2 size={13} /> Purchased ✓</span>
+                ) : (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <Link to={`/materials/${rm.slug}`} className="btn btn-outline btn-sm">
+                      View Details
+                    </Link>
+                    <Link to={`/checkout?direct=${rm.id}`} className="btn btn-orange btn-sm">
+                      <ShoppingCart size={13} /> Buy ₹{Number(rm.price_inr).toFixed(0)}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link to={`/catalog?subject=${requiredBlock.subjectCode || ''}`} className="btn btn-primary btn-sm">
+              Browse Subject {requiredBlock.subjectCode} Books
+            </Link>
+            <Link to="/mock-test" className="btn btn-ghost btn-sm">
+              Back to Mock Test Portal
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
