@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { getConnection, query } from '../config/db.js';
 import { authenticate } from '../middleware/auth.js';
+import { extractCourseCode } from '../utils/courses.js';
 
 const router = express.Router();
 
@@ -76,21 +77,28 @@ function extractRazorpayMethodInfo(p) {
   };
 }
 
-async function resolveCheckoutItems(conn, userId, directMaterialId) {
+async function resolveCheckoutItems(conn, user, directMaterialId) {
+  let rows = [];
   if (directMaterialId) {
-    const [rows] = await conn.execute(
-      'SELECT id, title, price_inr, license_days FROM materials WHERE id = ? AND is_active = 1',
+    const [resRows] = await conn.execute(
+      'SELECT id, title, price_inr, license_days, msbte_course FROM materials WHERE id = ? AND is_active = 1',
       [directMaterialId]
     );
-    return rows;
+    rows = resRows;
+  } else {
+    const [resRows] = await conn.execute(
+      `SELECT m.id, m.title, m.price_inr, m.license_days, m.msbte_course
+       FROM cart_items ci
+       JOIN materials m ON m.id = ci.material_id
+       WHERE ci.user_id = ? AND m.is_active = 1`,
+      [user.id]
+    );
+    rows = resRows;
   }
-  const [rows] = await conn.execute(
-    `SELECT m.id, m.title, m.price_inr, m.license_days
-     FROM cart_items ci
-     JOIN materials m ON m.id = ci.material_id
-     WHERE ci.user_id = ? AND m.is_active = 1`,
-    [userId]
-  );
+  if (user.role !== 'admin') {
+    const lockedCourse = extractCourseCode(user.course_track);
+    rows = rows.filter((r) => lockedCourse && r.msbte_course === lockedCourse);
+  }
   return rows;
 }
 
@@ -170,6 +178,18 @@ router.post('/cart', authenticate, async (req, res) => {
     const { materialId } = req.body;
     if (!materialId) return res.status(400).json({ error: 'materialId is required.' });
 
+    const matRows = await query('SELECT id, msbte_course FROM materials WHERE id = ? AND is_active = 1 LIMIT 1', [materialId]);
+    if (!matRows.length) return res.status(404).json({ error: 'Material not found.' });
+    if (req.user.role !== 'admin') {
+      const lockedCourse = extractCourseCode(req.user.course_track);
+      if (!lockedCourse || matRows[0].msbte_course !== lockedCourse) {
+        return res.status(403).json({
+          code: 'COURSE_RESTRICTED',
+          error: `This resource belongs to ${matRows[0].msbte_course} and cannot be added under your enrolled course (${lockedCourse || req.user.course_track}).`
+        });
+      }
+    }
+
     const existingLicense = await query(
       'SELECT id FROM user_licenses WHERE user_id = ? AND material_id = ? AND is_revoked = 0 AND expires_at > NOW()',
       [req.user.id, materialId]
@@ -208,7 +228,7 @@ router.post('/orders/razorpay/create-order', authenticate, async (req, res) => {
     const rzp = getRazorpayClient();
 
     await conn.beginTransaction();
-    const itemsToBuy = await resolveCheckoutItems(conn, req.user.id, directMaterialId);
+    const itemsToBuy = await resolveCheckoutItems(conn, req.user, directMaterialId);
     if (!itemsToBuy.length) {
       await conn.rollback();
       return res.status(400).json({ error: 'No items found to checkout.' });
@@ -454,7 +474,7 @@ router.post('/orders/checkout', authenticate, async (req, res) => {
 
     await conn.beginTransaction();
 
-    const itemsToBuy = await resolveCheckoutItems(conn, req.user.id, directMaterialId);
+    const itemsToBuy = await resolveCheckoutItems(conn, req.user, directMaterialId);
     if (!itemsToBuy.length) {
       await conn.rollback();
       return res.status(400).json({ error: 'No items found to checkout.' });

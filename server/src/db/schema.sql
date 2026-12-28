@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   category VARCHAR(60) NOT NULL DEFAULT 'DEVICE_UNLOCK',
   target_device_id INT NULL DEFAULT NULL,
   attempted_device_label VARCHAR(150) DEFAULT '',
+  requested_course_track VARCHAR(120) DEFAULT '',
   reason TEXT NOT NULL,
   status ENUM('OPEN', 'IN_REVIEW', 'RESOLVED', 'REJECTED') NOT NULL DEFAULT 'OPEN',
   admin_notes TEXT,

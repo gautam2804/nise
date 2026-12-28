@@ -2,6 +2,7 @@ import express from 'express';
 import { query } from '../config/db.js';
 import { authenticate, optionalAuth, verifyUnlockTicketToken } from '../middleware/auth.js';
 import { CONTACT_RECEIVER_EMAIL, sendEmailToNise } from '../services/mailer.js';
+import { extractCourseCode, normalizeCourseTrack } from '../utils/courses.js';
 
 const router = express.Router();
 
@@ -226,9 +227,86 @@ router.post('/device-unlock-ticket', optionalAuth, async (req, res) => {
   }
 });
 
+// Authenticated Student: Submit a Course Change Request for Admin Approval
+router.post('/course-change-ticket', authenticate, async (req, res) => {
+  try {
+    const { requestedCourseTrack = '', reason = '' } = req.body;
+    const normalized = normalizeCourseTrack(requestedCourseTrack);
+    if (!normalized) {
+      return res.status(400).json({ error: 'Please select a valid target diploma course (ADIS, FR, FS, or EZ).' });
+    }
+    const currentCode = extractCourseCode(req.user.course_track);
+    if (currentCode === normalized.code) {
+      return res.status(400).json({ error: `Your account is already enrolled in ${normalized.label}.` });
+    }
+
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 8) {
+      return res.status(400).json({ error: 'Please provide a brief reason (at least 8 characters) for changing your course.' });
+    }
+
+    const existingOpen = await query(
+      `SELECT ticket_number, requested_course_track FROM support_tickets
+       WHERE user_id = ? AND category = 'COURSE_CHANGE' AND status IN ('OPEN', 'IN_REVIEW')
+       ORDER BY created_at DESC LIMIT 1`,
+      [req.user.id]
+    );
+    if (existingOpen.length) {
+      return res.status(409).json({
+        code: 'TICKET_ALREADY_OPEN',
+        ticketNumber: existingOpen[0].ticket_number,
+        error: `You already have an open Course Change Request (${existingOpen[0].ticket_number}) for ${existingOpen[0].requested_course_track}. Please wait for NISE Admin approval.`
+      });
+    }
+
+    const ticketNumber = generateTicketNumber('CRS');
+    const ins = await query(
+      `INSERT INTO support_tickets
+       (ticket_number, user_id, student_code, student_name, email, mobile, category, requested_course_track, reason, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'COURSE_CHANGE', ?, ?, 'OPEN')`,
+      [
+        ticketNumber,
+        req.user.id,
+        req.user.student_code || '',
+        req.user.full_name,
+        req.user.email,
+        req.user.mobile || '',
+        normalized.label,
+        cleanReason.slice(0, 1200)
+      ]
+    );
+
+    const [ticket] = await query('SELECT * FROM support_tickets WHERE id = ? LIMIT 1', [ins.insertId]);
+
+    const mailStatus = await sendEmailToNise({
+      subject: `[NISE Course Change Request ${ticketNumber}] ${req.user.full_name} (${req.user.student_code})`,
+      replyTo: req.user.email,
+      intro: 'A student submitted a Course Selection Update request for Admin approval:',
+      rows: [
+        ['Ticket Number', ticketNumber],
+        ['Student Name', req.user.full_name],
+        ['Student ID', req.user.student_code],
+        ['Current Course', req.user.course_track],
+        ['Requested Course', normalized.label],
+        ['Reason', cleanReason]
+      ]
+    });
+
+    res.status(201).json({
+      ok: true,
+      ticket,
+      emailDelivered: mailStatus.sent,
+      message: `Course Change Request ${ticketNumber} (${normalized.label}) submitted! Your resources will update as soon as NISE Admin approves it.`
+    });
+  } catch (err) {
+    console.error('Course change ticket error:', err);
+    res.status(500).json({ error: 'Unable to submit course change request. Please try again.' });
+  }
+});
+
 router.get('/my-tickets', authenticate, async (req, res) => {
   const tickets = await query(
-    `SELECT id, ticket_number, category, target_device_id, attempted_device_label, reason, status, admin_notes, created_at, resolved_at
+    `SELECT id, ticket_number, category, target_device_id, attempted_device_label, requested_course_track, reason, status, admin_notes, created_at, resolved_at
      FROM support_tickets
      WHERE user_id = ?
      ORDER BY created_at DESC LIMIT 20`,

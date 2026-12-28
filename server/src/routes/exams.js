@@ -2,6 +2,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { query } from '../config/db.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
+import { extractCourseCode } from '../utils/courses.js';
 
 const router = express.Router();
 const DEFAULT_RETENTION_DAYS = Number(process.env.MOCK_TEST_RETENTION_DAYS || 180);
@@ -211,14 +212,19 @@ async function finalizeAndGradeAttempt(attempt, exam) {
 
 router.get('/', optionalAuth, async (req, res) => {
   try {
-    const rawTests = await query(`
+    const isStudent = Boolean(req.user && req.user.role !== 'admin');
+    const lockedCourse = isStudent ? extractCourseCode(req.user.course_track) || '__NONE__' : null;
+    const rawTests = await query(
+      `
       SELECT mt.*, COUNT(mq.id) AS question_count
       FROM mock_tests mt
       LEFT JOIN mock_questions mq ON mq.mock_test_id = mt.id
-      WHERE mt.is_active = 1
+      WHERE mt.is_active = 1 ${lockedCourse ? 'AND mt.course_code = ?' : ''}
       GROUP BY mt.id
       ORDER BY mt.id ASC
-    `);
+    `,
+      lockedCourse ? [lockedCourse] : []
+    );
 
     const subjectAccess = await getSubjectAccessMap(req.user);
     const tests = rawTests.map((t) => {
@@ -274,6 +280,16 @@ router.post('/:examId/start', authenticate, async (req, res) => {
     const tests = await query('SELECT * FROM mock_tests WHERE id = ? AND is_active = 1 LIMIT 1', [req.params.examId]);
     if (!tests.length) return res.status(404).json({ error: 'Mock test not found.' });
     const exam = tests[0];
+
+    if (req.user.role !== 'admin') {
+      const lockedCourse = extractCourseCode(req.user.course_track);
+      if (!lockedCourse || exam.course_code !== lockedCourse) {
+        return res.status(403).json({
+          code: 'COURSE_RESTRICTED',
+          error: `This mock test is for ${exam.course_code}. Your enrolled course is ${lockedCourse || req.user.course_track}.`
+        });
+      }
+    }
 
     const access = await checkSubjectExamAccess(req.user, exam.subject_code);
     if (!access.isUnlocked) {

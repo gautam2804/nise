@@ -12,22 +12,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const CATEGORIES = [
-  { code: '01', name: 'Textbooks', slug: 'textbooks', desc: 'Official Diploma in Industrial Safety (Semester II) Student Study Books.', priority: 1 },
-  { code: '02', name: 'Handouts', slug: 'handouts', desc: 'Concise pocket guides and revision handouts for fire, electrical, and workplace safety.', priority: 1 },
-  { code: '03', name: 'Training PPT', slug: 'training-ppt', desc: 'Unit-wise classroom & training PPT slide decks converted for DRM protected viewing.', priority: 1 },
-  { code: '04', name: 'Safety Posters', slug: 'safety-posters', desc: 'High-impact workplace safety awareness visuals & hazard signage references.', priority: 0 },
-  { code: '05', name: 'Checklists', slug: 'checklists', desc: 'Ready-to-use inspection, HIRA, scaffolding, and PPE compliance checklists.', priority: 1 },
-  { code: '06', name: 'Forms & Templates', slug: 'forms-templates', desc: 'Standardized EHS permits, incident reporting, and safety audit forms.', priority: 0 },
-  { code: '07', name: 'SOPs', slug: 'sops', desc: 'Standard Operating Procedures for high-risk industrial activities and LOTO.', priority: 1 },
-  { code: '08', name: 'Articles', slug: 'articles', desc: 'Technical articles on ISO 45001, OSHA standards, and regulatory updates.', priority: 0 },
-  { code: '09', name: 'Video Learning', slug: 'video-learning', desc: 'Structured safety demonstration study notes and video module companions.', priority: 0 },
-  { code: '10', name: 'Online Courses', slug: 'online-courses', desc: 'Self-paced academic & industrial skill-building course workbooks.', priority: 0 },
-  { code: '11', name: 'Question Banks', slug: 'question-banks', desc: 'Unit-wise Multiple Choice Question books with answer keys for Semester II exams.', priority: 1 },
-  { code: '12', name: 'Safety Dictionary', slug: 'safety-dictionary', desc: 'A-Z industrial safety terminology, symbols, and regulatory abbreviations.', priority: 0 },
-  { code: '13', name: 'Case Studies', slug: 'case-studies', desc: 'Real industrial accident investigations, root cause analysis, and lessons learned.', priority: 0 },
-  { code: '14', name: 'Trainer Resources', slug: 'trainer-resources', desc: 'Facilitator manuals, session plans, and assessment rubrics for safety trainers.', priority: 0 },
-  { code: '15', name: 'Corporate EHS Resources', slug: 'corporate-ehs-resources', desc: 'Enterprise EHS policy frameworks, ISO 45001/14001 audit kits & compliance packs.', priority: 0 },
-  { code: '16', name: 'Marketing Materials', slug: 'marketing-materials', desc: 'Safety campaign kits, institutional brochures, and awareness flyers.', priority: 0 }
+  { code: '01', name: 'Textbooks', slug: 'textbooks', desc: 'Official Diploma & Industrial Safety Student Study Books.', priority: 1 },
+  { code: '02', name: "Training PPT's", slug: 'training-ppt', desc: 'Unit-wise classroom & training PPT slide decks converted for DRM protected viewing.', priority: 1 },
+  { code: '03', name: 'Question Banks', slug: 'question-banks', desc: 'Unit-wise Multiple Choice Question banks with verified answer keys for exam practice.', priority: 1 },
+  { code: '04', name: 'Practical Journals', slug: 'practical-journals', desc: 'Structured practical lab manuals, journals, and safety field record guides.', priority: 1 }
 ];
 
 const CONSTRUCTION_SAFETY_MCQS = [
@@ -110,10 +98,10 @@ const REAL_MATERIALS = [
   // === Subject 28214: Construction Safety ===
   {
     cat: 'textbooks',
-    title: 'Construction Safety (Sub Code: 28214) — Student Study Book',
+    title: 'Construction Safety — Student Study Book',
     slug: 'construction-safety-28214-study-book',
-    short: 'Diploma in Industrial Safety (Semester II) Student Study Book covering construction management, scaffolding, excavation, rigging & site safety.',
-    full: 'Official NISE Student Study Notes for Diploma in Industrial Safety (Semester II) — Subject: Construction Safety (Subject Code: 28214). Complete 147-page illustrated edition.',
+    short: 'Diploma in Industrial Safety Student Study Book covering construction management, scaffolding, excavation, rigging & site safety.',
+    full: 'Official NISE Student Study Notes for Diploma in Industrial Safety — Subject: Construction Safety (Subject Code: 28214). Complete 147-page illustrated edition.',
     pillar: 'MSBTE',
     course: 'ADIS',
     semester: 'Semester II',
@@ -121,7 +109,7 @@ const REAL_MATERIALS = [
     type: 'Study Book (PDF)',
     price: 499,
     origPrice: 699,
-    preview: 5,
+    preview: 10,
     days: 365,
     file: 'Book_6_Construction_Safety_28214.pdf',
     defaultPages: 147,
@@ -131,9 +119,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'question-banks',
-    title: 'Construction Safety (Sub Code: 28214) — MCQ Question Bank',
+    title: 'Construction Safety — MCQ Question Bank',
     slug: 'construction-safety-28214-mcq-book',
-    short: 'Unit-wise Multiple Choice Questions with verified answer keys for Construction Safety (28214) Semester II exams.',
+    short: 'Unit-wise Multiple Choice Questions with verified answer keys for Construction Safety (28214) exam preparation.',
     full: 'NISE unit-by-unit MCQ practice book for Subject Code 28214 (Construction Safety), aligned with the 35-question / 70-mark mock test format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -142,7 +130,7 @@ const REAL_MATERIALS = [
     type: 'MCQ Book (PDF)',
     price: 299,
     origPrice: 399,
-    preview: 5,
+    preview: 4,
     days: 365,
     file: 'MCQ_Book_6_Construction_Safety_28214.pdf',
     defaultPages: 78,
@@ -152,10 +140,10 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 1 PPT — Labour Challenges & Construction Management Systems',
+    title: 'Unit 1 PPT — Labour Challenges & Construction Management Systems',
     slug: '28214-unit-1-labour-challenges-construction-management-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 1: socio-economic challenges, migrant labour & site management systems.',
-    full: 'Official NISE classroom & self-study Training PPT deck for Diploma in Industrial Safety (Semester II), Subject 28214 Unit 1 — delivered in DRM-protected slide format.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 1: socio-economic challenges, migrant labour & site management systems.',
+    full: 'Official NISE classroom & self-study Training PPT deck for Diploma in Industrial Safety, Subject 28214 Unit 1 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
     semester: 'Semester II',
@@ -163,7 +151,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-1_Labour-Challenges-and-Construction-Management-Systems.pdf',
     defaultPages: 143,
@@ -173,9 +161,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 2 PPT — Construction Safety: A Quantitative Approach',
+    title: 'Unit 2 PPT — Construction Safety: A Quantitative Approach',
     slug: '28214-unit-2-construction-safety-quantitative-approach-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 2: safety metrics, frequency/severity rates & quantitative risk evaluation.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 2: safety metrics, frequency/severity rates & quantitative risk evaluation.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28214 Unit 2 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -184,7 +172,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-2_Construction-Safety-a-Quantitative-Approach.pdf',
     defaultPages: 143,
@@ -194,9 +182,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 3 PPT — Construction Equipment Safety',
+    title: 'Unit 3 PPT — Construction Equipment Safety',
     slug: '28214-unit-3-construction-equipment-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 3: cranes, hoists, earthmoving machinery & rigging safety.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 3: cranes, hoists, earthmoving machinery & rigging safety.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28214 Unit 3 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -205,7 +193,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-3_Construction-Equipment.pdf',
     defaultPages: 141,
@@ -215,9 +203,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 4 PPT — Demolition, Excavation, Tunnelling & Piling',
+    title: 'Unit 4 PPT — Demolition, Excavation, Tunnelling & Piling',
     slug: '28214-unit-4-demolition-excavation-tunnelling-piling-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 4: trench shoring, demolition sequences, tunnelling & piling safety.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 4: trench shoring, demolition sequences, tunnelling & piling safety.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28214 Unit 4 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -226,7 +214,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-4_Demolition-Excavation-Tunnelling-and-Piling.pdf',
     defaultPages: 146,
@@ -236,9 +224,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 5 PPT — Vital Aspects of Construction Engineering',
+    title: 'Unit 5 PPT — Vital Aspects of Construction Engineering',
     slug: '28214-unit-5-vital-aspects-construction-engineering-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 5: scaffolding, formwork, concrete pouring & work at height.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 5: scaffolding, formwork, concrete pouring & work at height.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28214 Unit 5 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -247,7 +235,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-5_Vital-Aspects-of-Construction-Engineering.pdf',
     defaultPages: 174,
@@ -257,9 +245,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28214 Unit 6 PPT — Accident Reporting and Investigation',
+    title: 'Unit 6 PPT — Accident Reporting and Investigation',
     slug: '28214-unit-6-accident-reporting-investigation-ppt',
-    short: 'Semester II Training PPT deck for Construction Safety (28214) Unit 6: incident investigation, root cause analysis & statutory reporting.',
+    short: 'Training PPT deck for Construction Safety (28214) Unit 6: incident investigation, root cause analysis & statutory reporting.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28214 Unit 6 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -268,7 +256,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28214_Unit-6_Accident-Reporting-and-Investigation.pdf',
     defaultPages: 150,
@@ -280,10 +268,10 @@ const REAL_MATERIALS = [
   // === Subject 28215: Safety In Engineering Industries ===
   {
     cat: 'textbooks',
-    title: 'Safety In Engineering Industries (Sub Code: 28215) — Student Study Book',
+    title: 'Safety In Engineering Industries — Student Study Book',
     slug: 'safety-in-engineering-industries-28215-study-book',
-    short: 'Diploma in Industrial Safety (Semester II) Student Study Book covering machine guarding, LOTO, presses, grinding, lifting & factory compliance.',
-    full: 'Official NISE Student Study Notes for Diploma in Industrial Safety (Semester II) — Subject: Safety In Engineering Industries (Subject Code: 28215). Complete 162-page edition.',
+    short: 'Diploma in Industrial Safety Student Study Book covering machine guarding, LOTO, presses, grinding, lifting & factory compliance.',
+    full: 'Official NISE Student Study Notes for Diploma in Industrial Safety — Subject: Safety In Engineering Industries (Subject Code: 28215). Complete 162-page edition.',
     pillar: 'MSBTE',
     course: 'ADIS',
     semester: 'Semester II',
@@ -291,7 +279,7 @@ const REAL_MATERIALS = [
     type: 'Study Book (PDF)',
     price: 499,
     origPrice: 699,
-    preview: 5,
+    preview: 10,
     days: 365,
     file: 'Book_7_Safety_in_Engineering_Industries_28215.pdf',
     defaultPages: 162,
@@ -301,9 +289,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'question-banks',
-    title: 'Safety In Engineering Industries (Sub Code: 28215) — MCQ Question Bank',
+    title: 'Safety In Engineering Industries — MCQ Question Bank',
     slug: 'safety-in-engineering-industries-28215-mcq-book',
-    short: 'Unit-wise Multiple Choice Questions with answer keys for Safety In Engineering Industries (28215) Semester II exams.',
+    short: 'Unit-wise Multiple Choice Questions with answer keys for Safety In Engineering Industries (28215) exam preparation.',
     full: 'NISE unit-by-unit MCQ practice book for Subject Code 28215 (Safety In Engineering Industries). Ideal preparation for online mock tests.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -312,7 +300,7 @@ const REAL_MATERIALS = [
     type: 'MCQ Book (PDF)',
     price: 299,
     origPrice: 399,
-    preview: 5,
+    preview: 4,
     days: 365,
     file: 'MCQ_Book_7_Safety_in_Engineering_Industries_28215.pdf',
     defaultPages: 73,
@@ -322,9 +310,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28215 Unit 2 PPT — Material Handling and Storage',
+    title: 'Unit 2 PPT — Material Handling and Storage',
     slug: '28215-unit-2-material-handling-and-storage-ppt',
-    short: 'Semester II Training PPT deck for Safety In Engineering Industries (28215) Unit 2: forklifts, cranes, slings & warehouse stacking safety.',
+    short: 'Training PPT deck for Safety In Engineering Industries (28215) Unit 2: forklifts, cranes, slings & warehouse stacking safety.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28215 Unit 2 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -333,7 +321,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28215_Unit-2_Material-Handling-and-Storage.pdf',
     defaultPages: 143,
@@ -343,9 +331,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28215 Unit 3 PPT — Plant Layout, Housekeeping, Boilers & Thermic Fluid Heaters',
+    title: 'Unit 3 PPT — Plant Layout, Housekeeping, Boilers & Thermic Fluid Heaters',
     slug: '28215-unit-3-plant-layout-housekeeping-boilers-ppt',
-    short: 'Semester II Training PPT deck for Subject 28215 Unit 3: 5S housekeeping, ergonomic plant layout, boiler & thermic fluid heater safety.',
+    short: 'Training PPT deck for Subject 28215 Unit 3: 5S housekeeping, ergonomic plant layout, boiler & thermic fluid heater safety.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28215 Unit 3 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -354,7 +342,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28215_Unit-3_Plant-Layout-Housekeeping-Boilers-and-Thermic-Fluid-Heaters.pdf',
     defaultPages: 143,
@@ -364,9 +352,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28215 Unit 4 PPT — Electrical Hazards, Static & Lightning',
+    title: 'Unit 4 PPT — Electrical Hazards, Static & Lightning',
     slug: '28215-unit-4-electrical-hazards-static-lightning-ppt',
-    short: 'Semester II Training PPT deck for Subject 28215 Unit 4: shock protection, earthing, static electricity & lightning arrestors.',
+    short: 'Training PPT deck for Subject 28215 Unit 4: shock protection, earthing, static electricity & lightning arrestors.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28215 Unit 4 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -375,7 +363,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28215_Unit-4_Electrical-Hazards-Static-and-Lightning.pdf',
     defaultPages: 145,
@@ -385,9 +373,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28215 Unit 5 PPT — Safety in Engineering Industries',
+    title: 'Unit 5 PPT — Safety in Engineering Industries',
     slug: '28215-unit-5-safety-in-engineering-industries-ppt',
-    short: 'Semester II Training PPT deck for Subject 28215 Unit 5: foundry, forging, welding, press shop & industrial process controls.',
+    short: 'Training PPT deck for Subject 28215 Unit 5: foundry, forging, welding, press shop & industrial process controls.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28215 Unit 5 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -396,7 +384,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28215_Unit-5_Safety-in-Engineering-Industries.pdf',
     defaultPages: 143,
@@ -406,9 +394,9 @@ const REAL_MATERIALS = [
   },
   {
     cat: 'training-ppt',
-    title: '28215 Unit 6 PPT — DT, NDT, Heat Treatment & Service Sectors',
+    title: 'Unit 6 PPT — DT, NDT, Heat Treatment & Service Sectors',
     slug: '28215-unit-6-dt-ndt-heat-treatment-service-sectors-ppt',
-    short: 'Semester II Training PPT deck for Subject 28215 Unit 6: destructive & non-destructive testing, heat treatment & service sector safety.',
+    short: 'Training PPT deck for Subject 28215 Unit 6: destructive & non-destructive testing, heat treatment & service sector safety.',
     full: 'Official NISE classroom & self-study Training PPT deck for Subject 28215 Unit 6 — delivered in DRM-protected slide format.',
     pillar: 'MSBTE',
     course: 'ADIS',
@@ -417,7 +405,7 @@ const REAL_MATERIALS = [
     type: 'Training PPT (Slides)',
     price: 199,
     origPrice: 299,
-    preview: 5,
+    preview: 11,
     days: 365,
     file: 'NISE_28215_Unit-6_DT-NDT-Heat-Treatment-and-Service-Sectors.pdf',
     defaultPages: 142,
@@ -465,6 +453,48 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
     }
   }
 
+  try {
+    await query('SELECT requested_course_track FROM support_tickets LIMIT 1');
+  } catch {
+    await query("ALTER TABLE support_tickets ADD COLUMN requested_course_track VARCHAR(120) DEFAULT ''").catch(() => {});
+  }
+
+  // Sync the 4 active categories & index-page previews on live and local DBs
+  for (let i = 0; i < CATEGORIES.length; i += 1) {
+    const c = CATEGORIES[i];
+    await query(
+      `INSERT INTO categories (code, name, slug, description, sort_order, is_priority, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE
+         code = VALUES(code), name = VALUES(name), description = VALUES(description),
+         sort_order = VALUES(sort_order), is_priority = VALUES(is_priority), is_active = 1`,
+      [c.code, c.name, c.slug, c.desc, i + 1, c.priority]
+    );
+  }
+  const activeCatSlugs = CATEGORIES.map((c) => c.slug);
+  await query(
+    `UPDATE categories SET is_active = 0 WHERE slug NOT IN (${activeCatSlugs.map(() => '?').join(', ')})`,
+    activeCatSlugs
+  ).catch(() => {});
+
+  for (const m of REAL_MATERIALS) {
+    await query(
+      'UPDATE materials SET preview_pages = ? WHERE slug = ? AND preview_pages = 5',
+      [m.preview, m.slug]
+    ).catch(() => {});
+    await query(
+      'UPDATE materials SET title = ? WHERE slug = ? AND (title LIKE ? OR title LIKE ?)',
+      [m.title, m.slug, '%(Sub Code:%', `${m.subjectCode} Unit %`]
+    ).catch(() => {});
+    await query(
+      'UPDATE materials SET short_description = ?, full_description = ? WHERE slug = ? AND (short_description LIKE ? OR full_description LIKE ?)',
+      [m.short, m.full, m.slug, '%Semester II%', '%Semester II%']
+    ).catch(() => {});
+  }
+  await query(
+    "UPDATE mock_tests SET description = REPLACE(description, ' (Semester II)', '') WHERE description LIKE '%(Semester II)%'"
+  ).catch(() => {});
+
   if (onlyIfEmpty) {
     const existingUsers = await query('SELECT COUNT(*) AS cnt FROM users');
     if (existingUsers[0]?.cnt > 0) {
@@ -484,17 +514,7 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
     [adminHash]
   );
 
-  for (let i = 0; i < CATEGORIES.length; i += 1) {
-    const c = CATEGORIES[i];
-    await query(
-      `INSERT INTO categories (code, name, slug, description, sort_order, is_priority)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), sort_order = VALUES(sort_order), is_priority = VALUES(is_priority)`,
-      [c.code, c.name, c.slug, c.desc, i + 1, c.priority]
-    );
-  }
-
-  const catRows = await query('SELECT id, slug FROM categories');
+  const catRows = await query('SELECT id, slug FROM categories WHERE is_active = 1');
   const catMap = Object.fromEntries(catRows.map((r) => [r.slug, r.id]));
 
   // Remove any previously seeded extra/dummy materials not in REAL_MATERIALS
@@ -526,7 +546,7 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
          category_id = VALUES(category_id), title = VALUES(title), short_description = VALUES(short_description),
          full_description = VALUES(full_description), semester = VALUES(semester), subject_code = VALUES(subject_code),
          material_type = VALUES(material_type), page_count = VALUES(page_count), price_inr = VALUES(price_inr),
-         file_path = VALUES(file_path), cover_color = VALUES(cover_color), is_featured = VALUES(is_featured)`,
+         preview_pages = VALUES(preview_pages), file_path = VALUES(file_path), cover_color = VALUES(cover_color), is_featured = VALUES(is_featured)`,
       [
         catMap[m.cat], m.title, m.slug, m.short, m.full, m.pillar, m.course, m.semester, m.subjectCode,
         m.type, pages, m.price, m.origPrice, m.preview, m.days, m.file, m.color, m.featured
@@ -573,7 +593,7 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
 
   for (let idx = 0; idx < mockSpecs.length; idx += 1) {
     const mt = mockSpecs[idx];
-    const desc = `Diploma in Industrial Safety (Semester II) • ${mt.subjectName} (${mt.subjectCode}) • 35 Questions × 2 Marks = 70 Marks.`;
+    const desc = `Diploma in Industrial Safety • ${mt.subjectName} (${mt.subjectCode}) • 35 Questions × 2 Marks = 70 Marks.`;
     await query(
       `INSERT INTO mock_tests
        (title, slug, course_code, subject_code, subject_name, semester, description, duration_minutes, marks_per_question, total_marks, question_target, passing_percent, is_free)

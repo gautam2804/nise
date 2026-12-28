@@ -326,7 +326,7 @@ router.get('/me', authenticate, async (req, res) => {
     [req.sessionToken || '', req.user.id]
   );
   const tickets = await query(
-    `SELECT id, ticket_number, category, target_device_id, attempted_device_label, reason, status, admin_notes, created_at, resolved_at
+    `SELECT id, ticket_number, category, target_device_id, attempted_device_label, requested_course_track, reason, status, admin_notes, created_at, resolved_at
      FROM support_tickets
      WHERE user_id = ?
      ORDER BY created_at DESC LIMIT 10`,

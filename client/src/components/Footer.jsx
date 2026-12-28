@@ -40,7 +40,7 @@ export default function Footer() {
           <div>
             <h4>Platform Modules</h4>
             <ul className="nise-footer-links">
-              <li><Link to="/catalog">All 16 Knowledge Categories</Link></li>
+              <li><Link to="/catalog">All 4 Resource Categories</Link></li>
               <li><Link to="/catalog?pillar=INDUSTRIES">Industrial Training Content</Link></li>
               <li><Link to="/library">My Library (DRM Reader)</Link></li>
               <li><Link to="/mock-test">MCQ Mock Test Portal</Link></li>

@@ -615,7 +615,7 @@ export default function ExamRunnerPage() {
             {examInfo.title}
           </h1>
           <p style={{ margin: '0 0 18px', fontSize: 14, color: 'var(--nise-muted)' }}>
-            Subject Code: <strong>{examInfo.subject_code}</strong> • Course: <strong>{examInfo.course_code}</strong> • Semester II
+            Subject Code: <strong>{examInfo.subject_code}</strong> • Course: <strong>{examInfo.course_code}</strong>
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, UserPlus, ShieldAlert, Eye, EyeOff, Send, CheckCircle2, Info } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { COURSE_OPTIONS } from '../utils/courses.js';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -247,7 +248,7 @@ export function RegisterPage() {
     fullName: '',
     email: '',
     mobile: '',
-    courseTrack: 'ADIS - Diploma in Industrial Safety (Sem II)',
+    courseTrack: COURSE_OPTIONS[0].value,
     city: '',
     password: ''
   });
@@ -341,11 +342,9 @@ export function RegisterPage() {
                 value={form.courseTrack}
                 onChange={(e) => setForm({ ...form, courseTrack: e.target.value })}
               >
-                <option value="ADIS - Diploma in Industrial Safety (Sem II)">ADIS — Diploma in Industrial Safety</option>
-                <option value="FR - Fire & Safety">FR — Fire & Safety</option>
-                <option value="FS - Industrial Safety">FS — Industrial Safety</option>
-                <option value="EZ - Environmental Engineering">EZ — Environmental Engineering</option>
-                <option value="Industry Safety Professional">Industry Safety Professional</option>
+                {COURSE_OPTIONS.map((c) => (
+                  <option key={c.code} value={c.value}>{c.label}</option>
+                ))}
               </select>
             </div>
             <div className="form-group">

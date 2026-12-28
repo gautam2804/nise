@@ -90,11 +90,12 @@ router.get('/dashboard', async (_req, res) => {
   }
 });
 
-// Categories CRUD
+// Categories CRUD (only active 4 categories)
 router.get('/categories', async (_req, res) => {
   const categories = await query(
     `SELECT c.*, COUNT(m.id) AS material_count
-     FROM categories c LEFT JOIN materials m ON m.category_id = c.id
+     FROM categories c LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = 1
+     WHERE c.is_active = 1
      GROUP BY c.id ORDER BY c.sort_order ASC, c.id ASC`
   );
   res.json({ categories });
@@ -229,6 +230,8 @@ router.put('/materials/:id', upload.single('pdfFile'), async (req, res) => {
       full_description = prev.full_description,
       pillar = prev.pillar,
       msbte_course = prev.msbte_course,
+      semester = prev.semester,
+      subject_code = prev.subject_code,
       material_type = prev.material_type,
       language = prev.language,
       price_inr = prev.price_inr,
@@ -241,7 +244,7 @@ router.put('/materials/:id', upload.single('pdfFile'), async (req, res) => {
     await query(
       `UPDATE materials SET
          category_id = ?, title = ?, short_description = ?, full_description = ?, pillar = ?,
-         msbte_course = ?, material_type = ?, language = ?, page_count = ?, price_inr = ?,
+         msbte_course = ?, semester = ?, subject_code = ?, material_type = ?, language = ?, page_count = ?, price_inr = ?,
          preview_pages = ?, license_days = ?, file_path = ?, is_featured = ?, is_active = ?
        WHERE id = ?`,
       [
@@ -251,6 +254,8 @@ router.put('/materials/:id', upload.single('pdfFile'), async (req, res) => {
         full_description,
         pillar,
         msbte_course,
+        semester,
+        subject_code,
         material_type,
         language,
         pageCount,
@@ -364,9 +369,11 @@ router.post('/customers/:id/reset-devices', async (req, res) => {
 // Support & Device Unlock Tickets
 router.get('/tickets', async (_req, res) => {
   const tickets = await query(
-    `SELECT t.*, ud.slot_number AS target_slot_number, ud.device_label AS target_device_label, ud.is_active AS target_device_active
+    `SELECT t.*, ud.slot_number AS target_slot_number, ud.device_label AS target_device_label, ud.is_active AS target_device_active,
+            u.course_track AS current_course_track
      FROM support_tickets t
      LEFT JOIN user_devices ud ON ud.id = t.target_device_id
+     LEFT JOIN users u ON u.id = t.user_id
      ORDER BY CASE WHEN t.status = 'OPEN' THEN 0 WHEN t.status = 'IN_REVIEW' THEN 1 ELSE 2 END, t.created_at DESC`
   );
   const activeDevices = await query(
@@ -391,6 +398,16 @@ router.post('/tickets/:ticketId/resolve', async (req, res) => {
   const rows = await query('SELECT * FROM support_tickets WHERE id = ? LIMIT 1', [req.params.ticketId]);
   if (!rows.length) return res.status(404).json({ error: 'Support ticket not found.' });
   const ticket = rows[0];
+
+  if (action === 'APPROVE_COURSE_CHANGE' && ticket.category === 'COURSE_CHANGE') {
+    if (!ticket.user_id || !ticket.requested_course_track) {
+      return res.status(400).json({ error: 'Invalid course change ticket details.' });
+    }
+    await query('UPDATE users SET course_track = ? WHERE id = ?', [
+      ticket.requested_course_track,
+      ticket.user_id
+    ]);
+  }
 
   if (action === 'APPROVE_UNLOCK' && ticket.user_id) {
     const devIdToUnlock = targetDeviceId || ticket.target_device_id;
@@ -422,6 +439,8 @@ router.post('/tickets/:ticketId/resolve', async (req, res) => {
   const defaultNote =
     action === 'REJECT'
       ? 'Request declined by NISE Admin.'
+      : action === 'APPROVE_COURSE_CHANGE'
+      ? `Course updated to ${ticket.requested_course_track}. Your resources and mock tests are now unlocked for this course.`
       : action === 'RESOLVE_ONLY'
       ? 'Enquiry handled and marked resolved by NISE Admin.'
       : unlockMode === 'TARGET' && (targetDeviceId || ticket.target_device_id)

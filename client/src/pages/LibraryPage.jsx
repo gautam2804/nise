@@ -15,6 +15,7 @@ import {
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MATERIALS } from '../data/fallbackData.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import CourseChangeBox from '../components/CourseChangeBox.jsx';
 
 export default function LibraryPage() {
   const { user, deviceNotice, setDeviceNotice } = useAuth();
@@ -125,7 +126,7 @@ export default function LibraryPage() {
           <Lock size={34} color="#4D0AA4" style={{ marginBottom: 10 }} />
           <h2 style={{ margin: '0 0 8px' }}>My Protected Library</h2>
           <p style={{ color: 'var(--nise-muted)', marginBottom: 20 }}>
-            Log in with your NISE student account to open unlocked Semester II books &amp; PPTs in the Protected Reader.
+            Log in with your NISE student account to open unlocked safety books, PPTs &amp; journals in the Protected Reader.
           </p>
           <Link to="/login?redirect=/library" className="btn btn-primary">Student Login</Link>
         </div>
@@ -169,6 +170,8 @@ export default function LibraryPage() {
           </button>
         </div>
       </div>
+
+      {user.role !== 'admin' && <CourseChangeBox initialTickets={tickets} onSubmitted={loadData} compact />}
 
       {loading ? (
         <div className="card" style={{ padding: 36, textAlign: 'center' }}>Loading your library...</div>
@@ -469,7 +472,13 @@ export default function LibraryPage() {
                   {tickets.map((t) => (
                     <div key={t.id} style={{ padding: 12, borderRadius: 8, background: '#F8FAFC', border: '1px solid var(--nise-border)', fontSize: 13 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
-                        <strong><code>{t.ticket_number}</code> • {new Date(t.created_at).toLocaleString()}</strong>
+                        <strong>
+                          <code>{t.ticket_number}</code> •{' '}
+                          {t.category === 'COURSE_CHANGE'
+                            ? `Course Change → ${t.requested_course_track}`
+                            : 'Device Unlock'}{' '}
+                          • {new Date(t.created_at).toLocaleString()}
+                        </strong>
                         <span
                           className={`badge ${
                             t.status === 'RESOLVED' ? 'badge-green' : t.status === 'REJECTED' ? 'badge-red' : 'badge-orange'

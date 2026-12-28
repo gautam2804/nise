@@ -51,10 +51,12 @@ export default function AdminDashboardPage() {
     title: '',
     short_description: '',
     pillar: 'BOTH',
-    msbte_course: 'NONE',
+    msbte_course: 'ADIS',
+    semester: 'Semester II',
+    subject_code: '',
     material_type: 'PDF Book',
     price_inr: '299',
-    preview_pages: '2',
+    preview_pages: '10',
     license_days: '365',
     is_featured: false
   });
@@ -162,7 +164,14 @@ export default function AdminDashboardPage() {
       });
       setStatusMsg({
         type: 'success',
-        text: action === 'REJECT' ? 'Ticket rejected.' : 'Device slot unlocked and ticket resolved!'
+        text:
+          action === 'REJECT'
+            ? 'Ticket rejected.'
+            : action === 'APPROVE_COURSE_CHANGE'
+            ? 'Course change approved and student profile updated!'
+            : action === 'RESOLVE_ONLY'
+            ? 'Enquiry marked resolved.'
+            : 'Device slot unlocked and ticket resolved!'
       });
       loadAll();
     } catch (err) {
@@ -198,6 +207,8 @@ export default function AdminDashboardPage() {
       fd.append('category_id', String(editingMat.category_id));
       fd.append('pillar', editingMat.pillar);
       fd.append('msbte_course', editingMat.msbte_course);
+      fd.append('semester', editingMat.semester || '');
+      fd.append('subject_code', editingMat.subject_code || '');
       fd.append('material_type', editingMat.material_type);
       fd.append('price_inr', String(Number(editingMat.price_inr)));
       fd.append('preview_pages', String(Number(editingMat.preview_pages || 5)));
@@ -416,12 +427,20 @@ export default function AdminDashboardPage() {
                   <div className="form-group">
                     <label className="form-label">MSBTE Course</label>
                     <select className="form-select" value={newMat.msbte_course} onChange={(e) => setNewMat({ ...newMat, msbte_course: e.target.value })}>
-                      <option value="NONE">None / General</option>
+                      <option value="ADIS">ADIS — Diploma in Industrial Safety</option>
                       <option value="FR">FR — Fire & Safety</option>
                       <option value="FS">FS — Industrial Safety</option>
-                      <option value="ADIS">ADIS — Adv. Industrial Safety</option>
                       <option value="EZ">EZ — Environmental Engg.</option>
+                      <option value="NONE">None / General</option>
                     </select>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Semester</label>
+                    <input className="form-input" value={newMat.semester} onChange={(e) => setNewMat({ ...newMat, semester: e.target.value })} placeholder="e.g. Semester I / II" />
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Subject Code</label>
+                    <input className="form-input" value={newMat.subject_code} onChange={(e) => setNewMat({ ...newMat, subject_code: e.target.value })} placeholder="e.g. 28214" />
                   </div>
                   <div className="form-group">
                     <label className="form-label">Material Type</label>
@@ -474,6 +493,24 @@ export default function AdminDashboardPage() {
                       <select className="form-select" value={editingMat.category_id} onChange={(e) => setEditingMat({ ...editingMat, category_id: e.target.value })}>
                         {categories.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}
                       </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Course</label>
+                      <select className="form-select" value={editingMat.msbte_course || 'ADIS'} onChange={(e) => setEditingMat({ ...editingMat, msbte_course: e.target.value })}>
+                        <option value="ADIS">ADIS — Diploma in Industrial Safety</option>
+                        <option value="FR">FR — Fire & Safety</option>
+                        <option value="FS">FS — Industrial Safety</option>
+                        <option value="EZ">EZ — Environmental Engg.</option>
+                        <option value="NONE">None / General</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Semester</label>
+                      <input className="form-input" value={editingMat.semester || ''} onChange={(e) => setEditingMat({ ...editingMat, semester: e.target.value })} />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Subject Code</label>
+                      <input className="form-input" value={editingMat.subject_code || ''} onChange={(e) => setEditingMat({ ...editingMat, subject_code: e.target.value })} />
                     </div>
                     <div className="form-group">
                       <label className="form-label">Material Type</label>
@@ -575,9 +612,11 @@ export default function AdminDashboardPage() {
                                 title: m.title,
                                 pillar: m.pillar,
                                 msbte_course: m.msbte_course,
+                                semester: m.semester || '',
+                                subject_code: m.subject_code || '',
                                 material_type: m.material_type,
                                 price_inr: m.price_inr,
-                                preview_pages: m.preview_pages ?? 5,
+                                preview_pages: m.preview_pages ?? 10,
                                 license_days: m.license_days,
                                 short_description: m.short_description || '',
                                 is_active: Number(m.is_active) !== 0,
@@ -600,7 +639,7 @@ export default function AdminDashboardPage() {
 
           {section === 'categories' && (
             <div className="card" style={{ padding: 20 }}>
-              <h3 style={{ margin: '0 0 14px' }}>16 Knowledge Categories</h3>
+              <h3 style={{ margin: '0 0 14px' }}>4 Digital Resource Categories</h3>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
                 {categories.map((c) => (
                   <div key={c.id} style={{ padding: 14, borderRadius: 10, border: '1px solid var(--nise-border)' }}>
@@ -770,9 +809,9 @@ export default function AdminDashboardPage() {
             <div className="card" style={{ padding: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
                 <div>
-                  <h3 style={{ margin: 0 }}>Device Unlock & Support Tickets ({tickets.length})</h3>
+                  <h3 style={{ margin: 0 }}>Device Unlock, Course Change &amp; Support Tickets ({tickets.length})</h3>
                   <div style={{ fontSize: 13, color: 'var(--nise-muted)' }}>
-                    Students cannot self-remove locked devices. Review requests here and unlock mistaken slots or all devices.
+                    Review student requests for locked device resets, course selection changes, and contact enquiries.
                   </div>
                 </div>
               </div>
@@ -788,6 +827,9 @@ export default function AdminDashboardPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <code>{t.ticket_number}</code>
+                          <span className={`badge ${t.category === 'COURSE_CHANGE' ? 'badge-orange' : t.category === 'DEVICE_UNLOCK' ? 'badge-purple' : 'badge-green'}`}>
+                            {t.category === 'COURSE_CHANGE' ? 'Course Change' : t.category === 'DEVICE_UNLOCK' ? 'Device Unlock' : 'Enquiry'}
+                          </span>
                           <strong>{t.student_name}</strong>
                           <span className="badge badge-purple">{t.student_code || 'Unlinked'}</span>
                           <span style={{ fontSize: 12.5, color: 'var(--nise-muted)' }}>{t.email} • {t.mobile}</span>
@@ -796,6 +838,14 @@ export default function AdminDashboardPage() {
                           {t.status}
                         </span>
                       </div>
+
+                      {t.category === 'COURSE_CHANGE' && (
+                        <div style={{ padding: '8px 12px', borderRadius: 8, background: '#FAF5FF', border: '1px solid #DDD6FE', fontSize: 13, marginBottom: 8 }}>
+                          <strong>Current Course:</strong> {t.current_course_track || 'Unknown'}{' '}
+                          <span style={{ margin: '0 6px', fontWeight: 800 }}>→</span>
+                          <strong>Requested Course:</strong> <span style={{ color: 'var(--nise-purple)', fontWeight: 700 }}>{t.requested_course_track}</span>
+                        </div>
+                      )}
 
                       <div style={{ fontSize: 13.5, color: '#0F172A', marginBottom: 8 }}>
                         <strong>Reason:</strong> {t.reason}
@@ -846,7 +896,15 @@ export default function AdminDashboardPage() {
                             onChange={(e) => setTicketNotes((prev) => ({ ...prev, [t.id]: e.target.value }))}
                           />
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            {t.category !== 'DEVICE_UNLOCK' ? (
+                            {t.category === 'COURSE_CHANGE' ? (
+                              <button
+                                type="button"
+                                onClick={() => handleResolveTicket(t.id, { action: 'APPROVE_COURSE_CHANGE' })}
+                                className="btn btn-primary btn-sm"
+                              >
+                                <Check size={13} /> Approve &amp; Update Student Course
+                              </button>
+                            ) : t.category !== 'DEVICE_UNLOCK' ? (
                               <button
                                 type="button"
                                 onClick={() => handleResolveTicket(t.id, { action: 'RESOLVE_ONLY' })}

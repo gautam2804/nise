@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, Lock, CheckCircle2, FileText, Eye } from 'lucide-react';
+import { cleanMaterialTitle } from '../utils/courses.js';
 
 export default function MaterialCard({ material }) {
   return (
@@ -62,22 +63,13 @@ export default function MaterialCard({ material }) {
             )}
           </div>
         </div>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35, minHeight: 44 }}>
-          {material.title}
+        <h3 style={{ margin: 0, fontSize: 15.5, fontWeight: 700, lineHeight: 1.35 }}>
+          {cleanMaterialTitle(material.title, material.subject_code)}
         </h3>
-        {material.semester && (
-          <div style={{ fontSize: 11.5, color: '#CBD5E1', marginTop: 6 }}>
-            Diploma in Industrial Safety • {material.semester}
-          </div>
-        )}
       </div>
 
-      <div style={{ padding: 18, display: 'flex', flexDirection: 'column', flex: 1 }}>
-        <p style={{ margin: '0 0 14px', fontSize: 13.5, color: 'var(--nise-muted)', flex: 1 }}>
-          {material.short_description}
-        </p>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14, fontSize: 12, color: '#475569' }}>
+      <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, fontSize: 12, color: '#475569', alignItems: 'center' }}>
           <span className="badge badge-purple">
             <FileText size={12} /> {material.material_type}
           </span>

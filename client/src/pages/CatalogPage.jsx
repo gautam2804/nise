@@ -1,25 +1,42 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, Filter } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Filter, Search, BookOpen, RotateCcw } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_CATEGORIES, FALLBACK_MATERIALS } from '../data/fallbackData.js';
 import MaterialCard from '../components/MaterialCard.jsx';
+import CourseChangeBox from '../components/CourseChangeBox.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import {
+  COURSE_OPTIONS,
+  SEMESTER_OPTIONS,
+  extractCourseCode,
+  formatSubjectOption
+} from '../utils/courses.js';
 
 export default function CatalogPage() {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
   const [materials, setMaterials] = useState([]);
+  const [availableSemesters, setAvailableSemesters] = useState([]);
+  const [availableSubjects, setAvailableSubjects] = useState([]);
+  const [myTickets, setMyTickets] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const category = searchParams.get('category') || 'all';
-  const pillar = searchParams.get('pillar') || 'ALL';
-  const course = searchParams.get('course') || 'ALL';
+  const isStudent = Boolean(user && user.role !== 'admin');
+  const studentCourseCode = isStudent ? extractCourseCode(user.course_track) : '';
+
+  const semester = searchParams.get('semester') || 'ALL';
   const subject = searchParams.get('subject') || 'ALL';
-  const [searchText, setSearchText] = useState(searchParams.get('search') || '');
+  const category = searchParams.get('category') || 'all';
+  const course = isStudent ? studentCourseCode : searchParams.get('course') || 'ALL';
+  const pillar = searchParams.get('pillar') || 'ALL';
+  const search = searchParams.get('search') || '';
+  const [searchInput, setSearchInput] = useState(search);
 
   useEffect(() => {
-    setSearchText(searchParams.get('search') || '');
-  }, [searchParams]);
+    setSearchInput(search);
+  }, [search]);
 
   useEffect(() => {
     apiRequest('/catalog/categories')
@@ -27,140 +44,265 @@ export default function CatalogPage() {
         if (d.categories?.length) setCategories(d.categories);
       })
       .catch(() => {});
-  }, []);
+  }, [user]);
+
+  function loadTicketsIfStudent() {
+    if (!isStudent) {
+      setMyTickets([]);
+      return;
+    }
+    apiRequest('/support/my-tickets')
+      .then((d) => setMyTickets(d.tickets || []))
+      .catch(() => {});
+  }
+
+  useEffect(() => {
+    loadTicketsIfStudent();
+  }, [user]);
 
   useEffect(() => {
     setLoading(true);
     const params = new URLSearchParams();
-    if (category !== 'all') params.set('category', category);
-    if (pillar !== 'ALL') params.set('pillar', pillar);
-    if (course !== 'ALL') params.set('course', course);
+    if (semester !== 'ALL') params.set('semester', semester);
     if (subject !== 'ALL') params.set('subject', subject);
-    const activeSearch = searchParams.get('search') || '';
-    if (activeSearch) params.set('search', activeSearch);
+    if (category !== 'all') params.set('category', category);
+    if (!isStudent && course !== 'ALL') params.set('course', course);
+    if (pillar !== 'ALL') params.set('pillar', pillar);
+    if (search.trim()) params.set('search', search.trim());
 
     apiRequest(`/catalog/materials?${params.toString()}`)
-      .then((d) => setMaterials(d.materials || []))
+      .then((d) => {
+        setMaterials(d.materials || []);
+        setAvailableSemesters(d.availableSemesters || []);
+        setAvailableSubjects(d.availableSubjects || []);
+      })
       .catch(() => {
         const filtered = FALLBACK_MATERIALS.filter((m) => {
+          if (isStudent && m.msbte_course !== studentCourseCode) return false;
+          if (!isStudent && course !== 'ALL' && m.msbte_course !== course) return false;
+          if (semester !== 'ALL' && m.semester !== semester) return false;
+          if (subject !== 'ALL' && m.subject_code !== subject) return false;
           if (category !== 'all' && m.category_slug !== category) return false;
           if (pillar !== 'ALL' && m.pillar !== pillar && m.pillar !== 'BOTH') return false;
-          if (course !== 'ALL' && m.msbte_course !== course) return false;
-          if (subject !== 'ALL' && String(m.subject_code) !== subject) return false;
-          if (activeSearch) {
-            const q = activeSearch.toLowerCase();
-            const hay = `${m.title} ${m.short_description} ${m.subject_code || ''} ${m.category_name}`.toLowerCase();
-            if (!hay.includes(q)) return false;
+          if (search.trim()) {
+            const q = search.toLowerCase();
+            return (
+              m.title.toLowerCase().includes(q) ||
+              m.subject_code?.toLowerCase().includes(q) ||
+              m.category_name.toLowerCase().includes(q)
+            );
           }
           return true;
         });
         setMaterials(filtered);
+        setAvailableSemesters(['Semester II']);
+        setAvailableSubjects(studentCourseCode && studentCourseCode !== 'ADIS' ? [] : ['28214', '28215']);
       })
       .finally(() => setLoading(false));
-  }, [category, pillar, course, subject, searchParams]);
+  }, [semester, subject, category, course, pillar, search, user, isStudent, studentCourseCode]);
 
-  function updateFilter(key, value) {
+  const semesterChoices = useMemo(() => {
+    const merged = new Set([...SEMESTER_OPTIONS, ...availableSemesters]);
+    return Array.from(merged);
+  }, [availableSemesters]);
+
+  const subjectChoices = useMemo(() => {
+    if (availableSubjects.length) return availableSubjects;
+    if (!isStudent && (course === 'ALL' || course === 'ADIS')) return ['28214', '28215'];
+    if (isStudent && studentCourseCode === 'ADIS') return ['28214', '28215'];
+    return [];
+  }, [availableSubjects, isStudent, course, studentCourseCode]);
+
+  function updateParam(key, val) {
     const next = new URLSearchParams(searchParams);
-    if (!value || value === 'all' || value === 'ALL') next.delete(key);
-    else next.set(key, value);
+    if (!val || val === 'ALL' || val === 'all') next.delete(key);
+    else next.set(key, val);
+    if (key === 'semester') {
+      next.delete('subject');
+    }
     setSearchParams(next);
+  }
+
+  function resetAllFilters() {
+    setSearchInput('');
+    setSearchParams({});
   }
 
   function handleSearchSubmit(e) {
     e.preventDefault();
-    updateFilter('search', searchText.trim());
+    updateParam('search', searchInput.trim());
   }
 
   return (
-    <div className="container" style={{ paddingTop: 32 }}>
-      <div style={{ marginBottom: 24 }}>
-        <span className="badge badge-purple" style={{ marginBottom: 8 }}>Advance Diploma In Industrial Safety • Semester II</span>
+    <div className="container" style={{ paddingTop: 28 }}>
+      <div
+        style={{
+          background: 'linear-gradient(120deg, #4D0AA4 0%, #1D4ED8 100%)',
+          color: '#fff',
+          borderRadius: 18,
+          padding: '24px 28px',
+          marginBottom: 20,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 14
+        }}
+      >
+        <div>
+          <span className="badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', marginBottom: 8 }}>
+            <BookOpen size={13} /> NISE Protected Study Materials
+          </span>
+          <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 800 }}>Academic &amp; Safety Resources</h1>
+          <p style={{ margin: 0, fontSize: 13.5, color: '#E2E8F0' }}>
+            Select your Semester, Subject, and Category below. All study materials open inside the NISE DRM Reader.
+          </p>
+        </div>
+
+        <button type="button" onClick={resetAllFilters} className="btn btn-sm" style={{ background: '#fff', color: '#4D0AA4' }}>
+          <RotateCcw size={14} /> Reset Filters
+        </button>
       </div>
 
-      <div className="card" style={{ padding: 18, marginBottom: 24 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, alignItems: 'end' }}>
-          <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: 8 }}>
-            <div style={{ flex: 1 }}>
-              <label className="form-label">Search</label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  className="form-input"
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Unit 1, 28214, 28215..."
-                  style={{ paddingLeft: 34 }}
-                />
-                <Search size={15} color="#64748B" style={{ position: 'absolute', left: 11, top: 13 }} />
-              </div>
+      {isStudent && <CourseChangeBox initialTickets={myTickets} onSubmitted={loadTicketsIfStudent} />}
+
+      {/* Filter Bar: Search -> Semester -> Subjects -> Category (+ Guest/Admin Course) */}
+      <div className="card" style={{ padding: 18, marginBottom: 18 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gap: 12,
+            alignItems: 'end'
+          }}
+        >
+          {/* Search */}
+          <form onSubmit={handleSearchSubmit}>
+            <label className="form-label">Search</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                className="form-input"
+                placeholder="Title or code..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary" aria-label="Search">
+                <Search size={16} />
+              </button>
             </div>
           </form>
 
+          {/* Semester */}
           <div>
-            <label className="form-label">Subject Code (Sem II)</label>
-            <select className="form-select" value={subject} onChange={(e) => updateFilter('subject', e.target.value)}>
-              <option value="ALL">All Subjects (28214 & 28215)</option>
-              <option value="28214">28214 — Construction Safety</option>
-              <option value="28215">28215 — Safety In Engg. Industries</option>
+            <label className="form-label">Semester</label>
+            <select
+              className="form-select"
+              value={semester}
+              onChange={(e) => updateParam('semester', e.target.value)}
+            >
+              <option value="ALL">All Semesters</option>
+              {semesterChoices.map((sem) => (
+                <option key={sem} value={sem}>{sem}</option>
+              ))}
             </select>
           </div>
 
+          {/* Subjects */}
+          <div>
+            <label className="form-label">Subjects</label>
+            <select
+              className="form-select"
+              value={subject}
+              onChange={(e) => updateParam('subject', e.target.value)}
+            >
+              <option value="ALL">All Subjects</option>
+              {subjectChoices.map((code) => (
+                <option key={code} value={code}>{formatSubjectOption(code)}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Category (4 Categories) */}
           <div>
             <label className="form-label">Category</label>
-            <select className="form-select" value={category} onChange={(e) => updateFilter('category', e.target.value)}>
-              <option value="all">All Categories</option>
+            <select
+              className="form-select"
+              value={category}
+              onChange={(e) => updateParam('category', e.target.value)}
+            >
+              <option value="all">All Categories ({categories.length})</option>
               {categories.map((c) => (
-                <option key={c.id} value={c.slug}>
+                <option key={c.slug} value={c.slug}>
                   {c.code} {c.name} ({c.material_count})
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label className="form-label">MSBTE Diploma</label>
-            <select className="form-select" value={course} onChange={(e) => updateFilter('course', e.target.value)}>
-              <option value="ALL">All Diplomas</option>
-              <option value="ADIS">ADIS / Diploma in Industrial Safety</option>
-              <option value="FR">FR — Fire & Safety</option>
-              <option value="FS">FS — Industrial Safety</option>
-              <option value="EZ">EZ — Environmental Engineering</option>
-            </select>
-          </div>
+          {/* Course Filter for Guests / Admin only */}
+          {!isStudent && (
+            <div>
+              <label className="form-label">Course</label>
+              <select className="form-select" value={course} onChange={(e) => updateParam('course', e.target.value)}>
+                <option value="ALL">All Courses</option>
+                {COURSE_OPTIONS.map((c) => (
+                  <option key={c.code} value={c.code}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* 4 Category Quick Tabs */}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--nise-border)' }}>
+          <button
+            type="button"
+            onClick={() => updateParam('category', 'all')}
+            className={`btn btn-sm ${category === 'all' ? 'btn-orange' : 'btn-ghost'}`}
+          >
+            All Categories
+          </button>
+          {categories.map((c) => (
+            <button
+              key={c.slug}
+              type="button"
+              onClick={() => updateParam('category', c.slug)}
+              className={`btn btn-sm ${category === c.slug ? 'btn-orange' : 'btn-ghost'}`}
+            >
+              {c.code} {c.name} ({c.material_count})
+            </button>
+          ))}
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <div style={{ fontSize: 14, color: 'var(--nise-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Filter size={14} /> Showing <strong>{materials.length}</strong> protected resource(s)
-        </div>
-        {(category !== 'all' || pillar !== 'ALL' || course !== 'ALL' || subject !== 'ALL' || searchParams.get('search')) && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              setSearchText('');
-              setSearchParams({});
-            }}
-          >
-            Clear Filters
-          </button>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, fontSize: 14, color: 'var(--nise-muted)', flexWrap: 'wrap', gap: 8 }}>
+        <span>
+          <Filter size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+          Showing <strong>{materials.length}</strong> protected resource(s)
+        </span>
+        {!user && (
+          <Link to="/login" style={{ fontSize: 13, fontWeight: 600, color: 'var(--nise-purple)' }}>
+            Log in to see materials specific to your enrolled course →
+          </Link>
         )}
       </div>
 
       {loading ? (
-        <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--nise-muted)' }}>
-          Loading resources...
-        </div>
+        <div className="card" style={{ padding: 40, textAlign: 'center' }}>Loading resources...</div>
       ) : materials.length === 0 ? (
-        <div className="card" style={{ padding: 44, textAlign: 'center' }}>
-          <h3 style={{ margin: '0 0 8px' }}>No matching materials found</h3>
-          <p style={{ margin: '0 0 16px', color: 'var(--nise-muted)' }}>Try clearing filters or browsing another category.</p>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setSearchParams({})}>
-            Show All Materials
+        <div className="card" style={{ padding: 40, textAlign: 'center' }}>
+          <h3 style={{ margin: '0 0 8px' }}>No resources found for this selection</h3>
+          <p style={{ color: 'var(--nise-muted)', marginBottom: 16 }}>
+            {isStudent
+              ? `No materials match the current Semester/Subject/Category filters for your course (${studentCourseCode || user?.course_track}). Try resetting filters above, or request a course change if you registered under the wrong course.`
+              : 'Try adjusting the Semester, Subject, Category, or Search filters.'}
+          </p>
+          <button type="button" onClick={resetAllFilters} className="btn btn-primary btn-sm">
+            Show All Available Resources
           </button>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))', gap: 18 }}>
           {materials.map((m) => (
             <MaterialCard key={m.id} material={m} />
           ))}

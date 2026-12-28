@@ -28,12 +28,10 @@ const MSBTE_COURSES = [
 ];
 
 const INDUSTRY_GROUPS = [
-  { label: 'Training Content', slug: 'trainer-resources' },
-  { label: 'Handbook', slug: 'corporate-ehs-resources' },
-  { label: 'Training PPT', slug: 'training-ppt' },
-  { label: 'Industry Safety Books', slug: 'textbooks' },
-  { label: 'Checklists & SOPs', slug: 'sops' },
-  { label: 'Additional Resources', slug: 'forms-templates' }
+  { label: 'Textbooks & Study Guides', slug: 'textbooks' },
+  { label: "Training PPT's", slug: 'training-ppt' },
+  { label: 'Question Banks (MCQs)', slug: 'question-banks' },
+  { label: 'Practical Journals', slug: 'practical-journals' }
 ];
 
 export default function HomePage() {
@@ -183,9 +181,10 @@ export default function HomePage() {
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 12, borderTop: '1px solid var(--nise-border)', fontSize: 12 }}>
-              <Link to="/catalog?category=textbooks" className="badge badge-purple"><BookOpen size={12} /> Study Book</Link>
-              <Link to="/catalog?category=training-ppt" className="badge badge-purple"><Presentation size={12} /> PPT</Link>
-              <Link to="/catalog?category=question-banks" className="badge badge-purple"><FileText size={12} /> MCQ File</Link>
+              <Link to="/catalog?category=textbooks" className="badge badge-purple"><BookOpen size={12} /> Textbooks</Link>
+              <Link to="/catalog?category=training-ppt" className="badge badge-purple"><Presentation size={12} /> Training PPT&apos;s</Link>
+              <Link to="/catalog?category=question-banks" className="badge badge-purple"><FileText size={12} /> Question Banks</Link>
+              <Link to="/catalog?category=practical-journals" className="badge badge-purple"><FileText size={12} /> Practical Journals</Link>
               <Link to="/mock-test" className="badge badge-orange"><ClipboardCheck size={12} /> 18 Mock Tests</Link>
             </div>
           </div>
@@ -233,7 +232,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Semester II Diploma in Industrial Safety Showcase (28214 & 28215 + 18 Mock Tests) */}
+      {/* Diploma in Industrial Safety Showcase (28214 & 28215 + 18 Mock Tests) */}
       <section className="container" style={{ marginTop: 40 }}>
         <div
           className="card"
@@ -246,7 +245,7 @@ export default function HomePage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginBottom: 18 }}>
             <div>
               <span className="badge badge-purple" style={{ marginBottom: 6 }}>
-                Diploma / Advanced Diploma in Industrial Safety • Semester II
+                Diploma / Advanced Diploma in Industrial Safety
               </span>
               <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
                 Subject Code 28214 & 28215 — Study Books, MCQ Banks & 18 Mock Tests
@@ -259,7 +258,7 @@ export default function HomePage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
             <div className="card" style={{ padding: 18, borderLeft: '4px solid #1D4ED8' }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#1D4ED8' }}>SUBJECT CODE: 28214 • SEMESTER II</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#1D4ED8' }}>SUBJECT CODE: 28214</div>
               <h3 style={{ margin: '4px 0 8px', fontSize: 17 }}>Construction Safety</h3>
               <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--nise-muted)' }}>
                 1 Study Book (147p) + 1 MCQ Book (78p) + <strong>6 Unit Training PPTs</strong> + 9 Online Mock Tests.
@@ -272,7 +271,7 @@ export default function HomePage() {
             </div>
 
             <div className="card" style={{ padding: 18, borderLeft: '4px solid #4D0AA4' }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#4D0AA4' }}>SUBJECT CODE: 28215 • SEMESTER II</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#4D0AA4' }}>SUBJECT CODE: 28215</div>
               <h3 style={{ margin: '4px 0 8px', fontSize: 17 }}>Safety In Engineering Industries</h3>
               <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--nise-muted)' }}>
                 1 Study Book (162p) + 1 MCQ Book (73p) + <strong>5 Unit Training PPTs</strong> (Units 2–6) + 9 Online Mock Tests.
@@ -315,12 +314,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 16 Knowledge Categories Grid */}
+      {/* 4 Knowledge Categories Grid */}
       <section className="container" style={{ marginTop: 56 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', flexWrap: 'wrap', gap: 12, marginBottom: 22 }}>
           <div>
-            <span className="badge badge-purple" style={{ marginBottom: 8 }}>Complete Knowledge Taxonomy</span>
-            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>16 Digital Resource Categories</h2>
+            <span className="badge badge-purple" style={{ marginBottom: 8 }}>Digital Library Structure</span>
+            <h2 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>4 Digital Resource Categories</h2>
           </div>
           <Link to="/mock-test" className="btn btn-primary btn-sm">
             <ClipboardCheck size={15} /> Go to Online Mock Tests

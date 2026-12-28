@@ -4,6 +4,8 @@ import { ClipboardCheck, RefreshCw, Clock, Award, ArrowRight, UserCheck, Eye, Ey
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MOCK_TESTS } from '../data/fallbackData.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { COURSE_OPTIONS } from '../utils/courses.js';
+import CourseChangeBox from '../components/CourseChangeBox.jsx';
 
 export default function MockTestPortalPage() {
   const { user, login, register } = useAuth();
@@ -25,7 +27,7 @@ export default function MockTestPortalPage() {
     fullName: '',
     email: '',
     mobile: '',
-    courseTrack: 'ADIS - Diploma in Industrial Safety (Sem II)',
+    courseTrack: COURSE_OPTIONS[0].value,
     city: '',
     password: ''
   });
@@ -120,10 +122,10 @@ export default function MockTestPortalPage() {
       >
         <div>
           <span className="badge" style={{ background: '#F97316', color: '#fff', marginBottom: 10 }}>
-            <ClipboardCheck size={14} /> NISE ONLINE EXAMINATION • SEMESTER II
+            <ClipboardCheck size={14} /> NISE ONLINE EXAMINATION
           </span>
           <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(22px, 3vw, 32px)', fontWeight: 800 }}>
-            Diploma in Industrial Safety — 18 Mock Tests
+            Diploma in Industrial Safety — Mock Tests
           </h1>
           <p style={{ margin: 0, fontSize: 14, color: '#E2E8F0', maxWidth: 680 }}>
             <strong>35 Questions per test • 2 Marks each • Total 70 Marks</strong> — Subjects: Construction Safety (28214) &amp; Safety In Engineering Industries (28215). Unlocks <strong>FREE</strong> for each subject once you own both its <strong>Study Book (Textbook)</strong> and <strong>MCQ Question Bank</strong>.
@@ -273,9 +275,23 @@ export default function MockTestPortalPage() {
                       <input className="form-input" value={regForm.mobile} onChange={(e) => setRegForm({ ...regForm, mobile: e.target.value })} required />
                     </div>
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Password</label>
-                    <input type="password" className="form-input" value={regForm.password} onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} required />
+                  <div className="form-grid-2">
+                    <div className="form-group">
+                      <label className="form-label">Course</label>
+                      <select
+                        className="form-select"
+                        value={regForm.courseTrack}
+                        onChange={(e) => setRegForm({ ...regForm, courseTrack: e.target.value })}
+                      >
+                        {COURSE_OPTIONS.map((c) => (
+                          <option key={c.code} value={c.value}>{c.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Password</label>
+                      <input type="password" className="form-input" value={regForm.password} onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} required />
+                    </div>
                   </div>
                   <button type="submit" disabled={busy} className="btn btn-orange" style={{ width: '100%' }}>
                     {busy ? 'Checking...' : 'Register & Proceed to Exam'}
@@ -307,7 +323,20 @@ export default function MockTestPortalPage() {
         </div>
       ) : (
         <>
-          {Object.keys(subjectAccess).length > 0 && (
+          {user.role !== 'admin' && (
+            <CourseChangeBox compact onSubmitted={loadExams} />
+          )}
+
+          {filteredTests.length === 0 && (
+            <div className="card" style={{ padding: 28, marginBottom: 20, textAlign: 'center' }}>
+              <h3 style={{ margin: '0 0 8px' }}>No Mock Tests Available Yet for {user.course_track}</h3>
+              <p style={{ color: 'var(--nise-muted)', margin: 0, fontSize: 13.5 }}>
+                Mock tests are currently published for ADIS (Subjects 28214 &amp; 28215). If you selected the wrong course by mistake, use the Request Change button above.
+              </p>
+            </div>
+          )}
+
+          {Object.keys(subjectAccess).length > 0 && filteredTests.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14, marginBottom: 22 }}>
               {Object.values(subjectAccess)
                 .filter((sa) => subjectFilter === 'ALL' || sa.subjectCode === subjectFilter)

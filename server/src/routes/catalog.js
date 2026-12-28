@@ -1,19 +1,28 @@
 import express from 'express';
 import { query } from '../config/db.js';
 import { optionalAuth } from '../middleware/auth.js';
+import { extractCourseCode } from '../utils/courses.js';
 
 const router = express.Router();
 
-router.get('/categories', async (_req, res) => {
+router.get('/categories', optionalAuth, async (req, res) => {
   try {
-    const rows = await query(`
+    const isStudent = Boolean(req.user && req.user.role !== 'admin');
+    const lockedCourse = isStudent ? extractCourseCode(req.user.course_track) || '__NONE__' : null;
+    const joinClause = lockedCourse
+      ? 'LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = 1 AND m.msbte_course = ?'
+      : 'LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = 1';
+    const rows = await query(
+      `
       SELECT c.*, COUNT(m.id) AS material_count
       FROM categories c
-      LEFT JOIN materials m ON m.category_id = c.id AND m.is_active = 1
+      ${joinClause}
       WHERE c.is_active = 1
       GROUP BY c.id
       ORDER BY c.sort_order ASC, c.id ASC
-    `);
+    `,
+      lockedCourse ? [lockedCourse] : []
+    );
     res.json({ categories: rows });
   } catch (err) {
     console.error('Categories error:', err);
@@ -23,9 +32,23 @@ router.get('/categories', async (_req, res) => {
 
 router.get('/materials', optionalAuth, async (req, res) => {
   try {
-    const { category, pillar, course, subject, search, featured } = req.query;
-    const where = ['m.is_active = 1'];
-    const params = [];
+    const { category, pillar, course, semester, subject, search, featured } = req.query;
+    const isStudent = Boolean(req.user && req.user.role !== 'admin');
+    const lockedCourse = isStudent ? extractCourseCode(req.user.course_track) || '__NONE__' : null;
+
+    const baseWhere = ['m.is_active = 1', 'c.is_active = 1'];
+    const baseParams = [];
+
+    if (lockedCourse) {
+      baseWhere.push('m.msbte_course = ?');
+      baseParams.push(lockedCourse);
+    } else if (course && course !== 'ALL') {
+      baseWhere.push('m.msbte_course = ?');
+      baseParams.push(course);
+    }
+
+    const where = [...baseWhere];
+    const params = [...baseParams];
 
     if (category && category !== 'all') {
       where.push('c.slug = ?');
@@ -35,9 +58,9 @@ router.get('/materials', optionalAuth, async (req, res) => {
       where.push("(m.pillar = ? OR m.pillar = 'BOTH')");
       params.push(pillar);
     }
-    if (course && course !== 'ALL') {
-      where.push('m.msbte_course = ?');
-      params.push(course);
+    if (semester && semester !== 'ALL') {
+      where.push('m.semester = ?');
+      params.push(semester);
     }
     if (subject && subject !== 'ALL') {
       where.push('m.subject_code = ?');
@@ -65,6 +88,15 @@ router.get('/materials', optionalAuth, async (req, res) => {
       params
     );
 
+    const facetRows = await query(
+      `SELECT DISTINCT m.semester, m.subject_code
+       FROM materials m
+       JOIN categories c ON c.id = m.category_id
+       WHERE ${baseWhere.join(' AND ')}
+       ORDER BY m.semester ASC, m.subject_code ASC`,
+      baseParams
+    );
+
     let ownedIds = new Set();
     if (req.user) {
       const licenses = await query(
@@ -75,6 +107,9 @@ router.get('/materials', optionalAuth, async (req, res) => {
     }
 
     res.json({
+      lockedCourse: lockedCourse === '__NONE__' ? '' : lockedCourse,
+      availableSemesters: [...new Set(facetRows.map((r) => r.semester).filter(Boolean))],
+      availableSubjects: [...new Set(facetRows.map((r) => r.subject_code).filter(Boolean))],
       materials: materials.map((m) => ({
         ...m,
         isOwned: ownedIds.has(m.id)
@@ -112,6 +147,18 @@ router.get('/materials/:slug', optionalAuth, async (req, res) => {
       );
       if (lics.length && !lics[0].is_revoked && new Date(lics[0].expires_at) > new Date()) {
         license = lics[0];
+      }
+
+      if (req.user.role !== 'admin' && !license) {
+        const lockedCourse = extractCourseCode(req.user.course_track);
+        if (!lockedCourse || material.msbte_course !== lockedCourse) {
+          return res.status(403).json({
+            code: 'COURSE_RESTRICTED',
+            materialCourse: material.msbte_course,
+            enrolledCourse: lockedCourse || req.user.course_track,
+            error: `This resource belongs to ${material.msbte_course}. Your account is enrolled in ${lockedCourse || req.user.course_track}. Submit a Course Change Request if you selected the wrong course.`
+          });
+        }
       }
     }
 

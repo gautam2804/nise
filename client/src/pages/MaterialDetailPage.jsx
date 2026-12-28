@@ -14,6 +14,8 @@ import {
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MATERIALS } from '../data/fallbackData.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import CourseChangeBox from '../components/CourseChangeBox.jsx';
+import { cleanMaterialTitle } from '../utils/courses.js';
 
 export default function MaterialDetailPage() {
   const { slug } = useParams();
@@ -23,6 +25,7 @@ export default function MaterialDetailPage() {
   const [material, setMaterial] = useState(null);
   const [isOwned, setIsOwned] = useState(false);
   const [license, setLicense] = useState(null);
+  const [courseRestrictedMsg, setCourseRestrictedMsg] = useState('');
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState(null);
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
@@ -39,13 +42,19 @@ export default function MaterialDetailPage() {
 
   useEffect(() => {
     setLoading(true);
+    setCourseRestrictedMsg('');
     apiRequest(`/catalog/materials/${slug}`)
       .then((d) => {
         setMaterial(d.material);
         setIsOwned(d.isOwned);
         setLicense(d.license);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err?.data?.code === 'COURSE_RESTRICTED') {
+          setMaterial(null);
+          setCourseRestrictedMsg(err.message);
+          return;
+        }
         const fb = FALLBACK_MATERIALS.find((m) => m.slug === slug);
         if (fb) {
           setMaterial(fb);
@@ -56,7 +65,7 @@ export default function MaterialDetailPage() {
         }
       })
       .finally(() => setLoading(false));
-  }, [slug]);
+  }, [slug, user]);
 
   async function handleAddToCart() {
     if (!user) {
@@ -85,6 +94,19 @@ export default function MaterialDetailPage() {
 
   if (loading) {
     return <div className="container" style={{ padding: '48px 20px', textAlign: 'center' }}>Loading material details...</div>;
+  }
+
+  if (courseRestrictedMsg) {
+    return (
+      <div className="container" style={{ padding: '42px 20px', maxWidth: 680 }}>
+        <div className="card" style={{ padding: 28 }}>
+          <h2 style={{ margin: '0 0 8px' }}>Course Access Restricted</h2>
+          <p style={{ color: 'var(--nise-muted)', marginBottom: 18 }}>{courseRestrictedMsg}</p>
+          <CourseChangeBox compact />
+          <Link to="/catalog" className="btn btn-primary btn-sm">Back to My Course Resources</Link>
+        </div>
+      </div>
+    );
   }
 
   if (!material) {
@@ -128,7 +150,7 @@ export default function MaterialDetailPage() {
               </span>
             )}
           </div>
-          <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 12px', lineHeight: 1.25 }}>{material.title}</h1>
+          <h1 style={{ fontSize: 26, fontWeight: 800, margin: '0 0 12px', lineHeight: 1.25 }}>{cleanMaterialTitle(material.title, material.subject_code)}</h1>
           <p style={{ fontSize: 14, color: '#E2E8F0', margin: '0 0 24px' }}>{material.short_description}</p>
 
           <div className="responsive-2col" style={{ fontSize: 13 }}>

@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
   category TEXT NOT NULL DEFAULT 'DEVICE_UNLOCK',
   target_device_id INTEGER DEFAULT NULL,
   attempted_device_label TEXT DEFAULT '',
+  requested_course_track TEXT DEFAULT '',
   reason TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'OPEN',
   admin_notes TEXT DEFAULT '',

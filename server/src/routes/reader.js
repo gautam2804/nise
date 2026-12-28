@@ -2,6 +2,7 @@ import express from 'express';
 import { query } from '../config/db.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { renderProtectedSinglePage, signPageToken, verifyPageToken } from '../services/pdfDrm.js';
+import { extractCourseCode } from '../utils/courses.js';
 
 const router = express.Router();
 
@@ -67,6 +68,16 @@ async function getMaterialAndAccess(materialId, user) {
         }
         license = lic;
       }
+    }
+  }
+
+  if (user && user.role !== 'admin' && !license) {
+    const lockedCourse = extractCourseCode(user.course_track);
+    if (!lockedCourse || material.msbte_course !== lockedCourse) {
+      return {
+        error: `This resource belongs to ${material.msbte_course}. Your account is enrolled in ${lockedCourse || user.course_track}. Submit a Course Change Request if you selected the wrong course.`,
+        status: 403
+      };
     }
   }
 
