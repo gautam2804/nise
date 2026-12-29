@@ -492,7 +492,13 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
     ).catch(() => {});
   }
   await query(
-    "UPDATE mock_tests SET description = REPLACE(description, ' (Semester II)', '') WHERE description LIKE '%(Semester II)%'"
+    "UPDATE mock_tests SET description = REPLACE(REPLACE(description, ' (Semester II)', ''), 'Diploma in Industrial Safety', 'Advanced Diploma in Industrial Safety') WHERE description LIKE '%Semester II%' OR description LIKE 'Diploma in Industrial Safety%'"
+  ).catch(() => {});
+  await query(
+    "UPDATE materials SET short_description = REPLACE(short_description, 'Diploma in Industrial Safety', 'Advanced Diploma in Industrial Safety'), full_description = REPLACE(full_description, 'Diploma in Industrial Safety', 'Advanced Diploma in Industrial Safety') WHERE short_description LIKE 'Diploma in Industrial Safety%' OR full_description LIKE '%for Diploma in Industrial Safety%'"
+  ).catch(() => {});
+  await query(
+    "UPDATE users SET course_track = 'ADIS — Advanced Diploma in Industrial Safety' WHERE role = 'student' AND course_track LIKE 'ADIS%Diploma in Industrial Safety%'"
   ).catch(() => {});
 
   if (onlyIfEmpty) {
@@ -593,7 +599,7 @@ export async function runSeed({ onlyIfEmpty = false } = {}) {
 
   for (let idx = 0; idx < mockSpecs.length; idx += 1) {
     const mt = mockSpecs[idx];
-    const desc = `Diploma in Industrial Safety • ${mt.subjectName} (${mt.subjectCode}) • 35 Questions × 2 Marks = 70 Marks.`;
+    const desc = `Advanced Diploma in Industrial Safety • ${mt.subjectName} (${mt.subjectCode}) • 35 Questions × 2 Marks = 70 Marks.`;
     await query(
       `INSERT INTO mock_tests
        (title, slug, course_code, subject_code, subject_name, semester, description, duration_minutes, marks_per_question, total_marks, question_target, passing_percent, is_free)

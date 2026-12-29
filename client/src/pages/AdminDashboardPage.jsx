@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { ADIS_SUBJECTS, SEMESTER_OPTIONS, formatSubjectOption } from '../utils/courses.js';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -427,7 +428,7 @@ export default function AdminDashboardPage() {
                   <div className="form-group">
                     <label className="form-label">MSBTE Course</label>
                     <select className="form-select" value={newMat.msbte_course} onChange={(e) => setNewMat({ ...newMat, msbte_course: e.target.value })}>
-                      <option value="ADIS">ADIS — Diploma in Industrial Safety</option>
+                      <option value="ADIS">ADIS — Advanced Diploma in Industrial Safety</option>
                       <option value="FR">FR — Fire & Safety</option>
                       <option value="FS">FS — Industrial Safety</option>
                       <option value="EZ">EZ — Environmental Engg.</option>
@@ -436,11 +437,40 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">Semester</label>
-                    <input className="form-input" value={newMat.semester} onChange={(e) => setNewMat({ ...newMat, semester: e.target.value })} placeholder="e.g. Semester I / II" />
+                    {newMat.msbte_course === 'ADIS' ? (
+                      <select
+                        className="form-select"
+                        value={newMat.semester}
+                        onChange={(e) => {
+                          const nextSem = e.target.value;
+                          const firstSub = ADIS_SUBJECTS.find((s) => s.semester === nextSem)?.code || '';
+                          setNewMat({ ...newMat, semester: nextSem, subject_code: firstSub });
+                        }}
+                      >
+                        {SEMESTER_OPTIONS.map((sem) => (
+                          <option key={sem} value={sem}>{sem}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input className="form-input" value={newMat.semester} onChange={(e) => setNewMat({ ...newMat, semester: e.target.value })} placeholder="e.g. Semester I / II" />
+                    )}
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Subject Code</label>
-                    <input className="form-input" value={newMat.subject_code} onChange={(e) => setNewMat({ ...newMat, subject_code: e.target.value })} placeholder="e.g. 28214" />
+                    <label className="form-label">Subject</label>
+                    {newMat.msbte_course === 'ADIS' ? (
+                      <select
+                        className="form-select"
+                        value={newMat.subject_code}
+                        onChange={(e) => setNewMat({ ...newMat, subject_code: e.target.value })}
+                      >
+                        <option value="">-- Select ADIS Subject --</option>
+                        {ADIS_SUBJECTS.filter((s) => !newMat.semester || s.semester === newMat.semester).map((s) => (
+                          <option key={s.code} value={s.code}>{formatSubjectOption(s.code)}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input className="form-input" value={newMat.subject_code} onChange={(e) => setNewMat({ ...newMat, subject_code: e.target.value })} placeholder="e.g. 28214" />
+                    )}
                   </div>
                   <div className="form-group">
                     <label className="form-label">Material Type</label>
@@ -497,7 +527,7 @@ export default function AdminDashboardPage() {
                     <div className="form-group">
                       <label className="form-label">Course</label>
                       <select className="form-select" value={editingMat.msbte_course || 'ADIS'} onChange={(e) => setEditingMat({ ...editingMat, msbte_course: e.target.value })}>
-                        <option value="ADIS">ADIS — Diploma in Industrial Safety</option>
+                        <option value="ADIS">ADIS — Advanced Diploma in Industrial Safety</option>
                         <option value="FR">FR — Fire & Safety</option>
                         <option value="FS">FS — Industrial Safety</option>
                         <option value="EZ">EZ — Environmental Engg.</option>
@@ -506,11 +536,28 @@ export default function AdminDashboardPage() {
                     </div>
                     <div className="form-group">
                       <label className="form-label">Semester</label>
-                      <input className="form-input" value={editingMat.semester || ''} onChange={(e) => setEditingMat({ ...editingMat, semester: e.target.value })} />
+                      {editingMat.msbte_course === 'ADIS' ? (
+                        <select className="form-select" value={editingMat.semester || 'Semester II'} onChange={(e) => setEditingMat({ ...editingMat, semester: e.target.value })}>
+                          {SEMESTER_OPTIONS.map((sem) => (
+                            <option key={sem} value={sem}>{sem}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input className="form-input" value={editingMat.semester || ''} onChange={(e) => setEditingMat({ ...editingMat, semester: e.target.value })} />
+                      )}
                     </div>
                     <div className="form-group">
-                      <label className="form-label">Subject Code</label>
-                      <input className="form-input" value={editingMat.subject_code || ''} onChange={(e) => setEditingMat({ ...editingMat, subject_code: e.target.value })} />
+                      <label className="form-label">Subject</label>
+                      {editingMat.msbte_course === 'ADIS' ? (
+                        <select className="form-select" value={editingMat.subject_code || ''} onChange={(e) => setEditingMat({ ...editingMat, subject_code: e.target.value })}>
+                          <option value="">-- Select ADIS Subject --</option>
+                          {ADIS_SUBJECTS.filter((s) => !editingMat.semester || s.semester === editingMat.semester).map((s) => (
+                            <option key={s.code} value={s.code}>{formatSubjectOption(s.code)}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input className="form-input" value={editingMat.subject_code || ''} onChange={(e) => setEditingMat({ ...editingMat, subject_code: e.target.value })} />
+                      )}
                     </div>
                     <div className="form-group">
                       <label className="form-label">Material Type</label>

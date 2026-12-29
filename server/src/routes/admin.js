@@ -480,12 +480,21 @@ router.get('/exams', async (_req, res) => {
 });
 
 router.post('/exams', async (req, res) => {
-  const { title, course_code = 'FS', description = '', duration_minutes = 45, passing_percent = 40 } = req.body;
+  const {
+    title,
+    course_code = 'ADIS',
+    subject_code = '',
+    subject_name = '',
+    semester = 'Semester I',
+    description = '',
+    duration_minutes = 45,
+    passing_percent = 40
+  } = req.body;
   if (!title) return res.status(400).json({ error: 'Exam title is required.' });
   const slug = `${slugify(title)}-${Date.now().toString().slice(-4)}`;
   const ins = await query(
-    'INSERT INTO mock_tests (title, slug, course_code, description, duration_minutes, passing_percent) VALUES (?, ?, ?, ?, ?, ?)',
-    [title, slug, course_code, description, Number(duration_minutes), Number(passing_percent)]
+    'INSERT INTO mock_tests (title, slug, course_code, subject_code, subject_name, semester, description, duration_minutes, passing_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [title, slug, course_code, subject_code, subject_name, semester, description, Number(duration_minutes), Number(passing_percent)]
   );
   res.status(201).json({ id: ins.insertId });
 });

@@ -245,7 +245,7 @@ export default function HomePage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, alignItems: 'center', marginBottom: 18 }}>
             <div>
               <span className="badge badge-purple" style={{ marginBottom: 6 }}>
-                Diploma / Advanced Diploma in Industrial Safety
+                Advanced Diploma in Industrial Safety • Semester I &amp; II (9 Subjects)
               </span>
               <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>
                 Subject Code 28214 & 28215 — Study Books, MCQ Banks & 18 Mock Tests

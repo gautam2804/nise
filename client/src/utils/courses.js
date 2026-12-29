@@ -1,21 +1,90 @@
 export const COURSE_OPTIONS = [
-  { code: 'ADIS', value: 'ADIS — Diploma in Industrial Safety', label: 'ADIS — Diploma in Industrial Safety' },
+  { code: 'ADIS', value: 'ADIS — Advanced Diploma in Industrial Safety', label: 'ADIS — Advanced Diploma in Industrial Safety' },
   { code: 'FR', value: 'FR — Fire & Safety', label: 'FR — Fire & Safety' },
   { code: 'FS', value: 'FS — Industrial Safety', label: 'FS — Industrial Safety' },
   { code: 'EZ', value: 'EZ — Environmental Engineering', label: 'EZ — Environmental Engineering' }
 ];
 
-export const SEMESTER_OPTIONS = ['Semester I', 'Semester II', 'Semester III', 'Semester IV'];
+export const SEMESTER_OPTIONS = ['Semester I', 'Semester II'];
 
-export const SUBJECT_LABELS = {
-  '28214': '28214 — Construction Safety',
-  '28215': '28215 — Safety In Engineering Industries'
-};
+export const ADIS_SUBJECTS = [
+  {
+    code: '28040',
+    abbr: 'ISM',
+    name: 'Industrial Safety Management, Quality Control in Occupational Safety and Health',
+    semester: 'Semester I',
+    categories: ['textbooks', 'question-banks', 'training-ppt', 'practical-journals'],
+    hasMockTest: true
+  },
+  {
+    code: '28126',
+    abbr: 'OSH',
+    name: 'Occupational Safety and Health Legislation',
+    semester: 'Semester I',
+    categories: ['textbooks', 'question-banks', 'training-ppt'],
+    hasMockTest: true
+  },
+  {
+    code: '28127',
+    abbr: 'CPS',
+    name: 'Chemical and Process Safety Management',
+    semester: 'Semester I',
+    categories: ['textbooks', 'question-banks', 'training-ppt'],
+    hasMockTest: true
+  },
+  {
+    code: '28041',
+    abbr: 'IHO',
+    name: 'Industrial Hygiene and Occupational Health',
+    semester: 'Semester I',
+    categories: ['textbooks', 'question-banks', 'training-ppt', 'practical-journals'],
+    hasMockTest: true
+  },
+  {
+    code: '28042',
+    abbr: 'EGE',
+    name: 'Environment Management',
+    semester: 'Semester I',
+    categories: ['textbooks', 'question-banks', 'training-ppt', 'practical-journals'],
+    hasMockTest: true
+  },
+  {
+    code: '28214',
+    abbr: 'CTS',
+    name: 'Construction Safety',
+    semester: 'Semester II',
+    categories: ['textbooks', 'question-banks', 'training-ppt'],
+    hasMockTest: true
+  },
+  {
+    code: '28215',
+    abbr: 'SEI',
+    name: 'Safety in Engineering Industries',
+    semester: 'Semester II',
+    categories: ['textbooks', 'question-banks', 'training-ppt', 'practical-journals'],
+    hasMockTest: true
+  },
+  {
+    code: '28084',
+    abbr: 'PIT',
+    name: 'Project',
+    semester: 'Semester II',
+    categories: ['training-ppt'],
+    hasMockTest: false
+  },
+  {
+    code: '28715',
+    abbr: 'IAI',
+    name: 'Industrial Training',
+    semester: 'Semester II',
+    categories: ['training-ppt'],
+    hasMockTest: false
+  }
+];
 
-const COURSE_CODES = new Set(COURSE_CODES_LIST());
-function COURSE_CODES_LIST() {
-  return ['ADIS', 'FR', 'FS', 'EZ'];
-}
+export const SUBJECT_BY_CODE = Object.fromEntries(ADIS_SUBJECTS.map((s) => [s.code, s]));
+
+const COURSE_CODES = new Set(['ADIS', 'FR', 'FS', 'EZ']);
 
 export function extractCourseCode(courseTrack) {
   const raw = String(courseTrack || '').trim().toUpperCase();
@@ -45,8 +114,29 @@ export function getCourseOptionByTrack(courseTrack) {
   return COURSE_OPTIONS.find((c) => c.code === code) || null;
 }
 
+export function getSubjectMeta(code) {
+  return SUBJECT_BY_CODE[String(code || '').trim()] || null;
+}
+
+export function getSubjectsForCourseAndSemester(courseCode, semester = 'ALL', extraCodes = []) {
+  const includeAdis = courseCode === 'ADIS' || !courseCode || courseCode === 'ALL';
+  const base = includeAdis
+    ? ADIS_SUBJECTS.filter((s) => !semester || semester === 'ALL' || s.semester === semester).map((s) => s.code)
+    : [];
+  return Array.from(new Set([...base, ...extraCodes.filter(Boolean)]));
+}
+
+export function isCategoryApplicableForSubject(subjectCode, categorySlug) {
+  if (!subjectCode || subjectCode === 'ALL' || !categorySlug || categorySlug === 'all') return true;
+  const meta = getSubjectMeta(subjectCode);
+  if (!meta) return true;
+  return meta.categories.includes(categorySlug);
+}
+
 export function formatSubjectOption(code) {
-  return SUBJECT_LABELS[String(code)] || String(code);
+  const meta = getSubjectMeta(code);
+  if (meta) return `${meta.code} — ${meta.name} (${meta.abbr})`;
+  return String(code);
 }
 
 export function cleanMaterialTitle(title, subjectCode) {

@@ -4,7 +4,7 @@ import { ClipboardCheck, RefreshCw, Clock, Award, ArrowRight, UserCheck, Eye, Ey
 import { apiRequest } from '../api/client.js';
 import { FALLBACK_MOCK_TESTS } from '../data/fallbackData.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { COURSE_OPTIONS } from '../utils/courses.js';
+import { ADIS_SUBJECTS, COURSE_OPTIONS, formatSubjectOption } from '../utils/courses.js';
 import CourseChangeBox from '../components/CourseChangeBox.jsx';
 
 export default function MockTestPortalPage() {
@@ -125,10 +125,10 @@ export default function MockTestPortalPage() {
             <ClipboardCheck size={14} /> NISE ONLINE EXAMINATION
           </span>
           <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(22px, 3vw, 32px)', fontWeight: 800 }}>
-            Diploma in Industrial Safety — Mock Tests
+            Advanced Diploma in Industrial Safety — Mock Tests
           </h1>
           <p style={{ margin: 0, fontSize: 14, color: '#E2E8F0', maxWidth: 680 }}>
-            <strong>35 Questions per test • 2 Marks each • Total 70 Marks</strong> — Subjects: Construction Safety (28214) &amp; Safety In Engineering Industries (28215). Unlocks <strong>FREE</strong> for each subject once you own both its <strong>Study Book (Textbook)</strong> and <strong>MCQ Question Bank</strong>.
+            <strong>35 Questions per test • 2 Marks each • Total 70 Marks</strong> — Unlocks <strong>FREE</strong> for each eligible ADIS subject once you own both its <strong>Study Book (Textbook)</strong> and <strong>MCQ Question Bank</strong>. (Project 28084 &amp; Industrial Training 28715 have no Mock Tests.)
           </p>
         </div>
         {user && (
@@ -140,21 +140,28 @@ export default function MockTestPortalPage() {
       </div>
 
       {/* Subject Filter Tabs */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 22 }}>
-        {[
-          { id: 'ALL', label: `All Mock Tests (${tests.length})` },
-          { id: '28214', label: '28214 — Construction Safety (9 Tests)' },
-          { id: '28215', label: '28215 — Safety In Engineering Industries (9 Tests)' }
-        ].map((tabItem) => (
-          <button
-            key={tabItem.id}
-            type="button"
-            onClick={() => setSearchParams(tabItem.id === 'ALL' ? {} : { subject: tabItem.id })}
-            className={`btn btn-sm ${subjectFilter === tabItem.id ? 'btn-primary' : 'btn-outline'}`}
-          >
-            {tabItem.label}
-          </button>
-        ))}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 22 }}>
+        <button
+          type="button"
+          onClick={() => setSearchParams({})}
+          className={`btn btn-sm ${subjectFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
+        >
+          All Mock Tests ({tests.length})
+        </button>
+        {ADIS_SUBJECTS.filter((s) => s.hasMockTest).map((sub) => {
+          const count = tests.filter((t) => String(t.subject_code) === sub.code).length;
+          return (
+            <button
+              key={sub.code}
+              type="button"
+              onClick={() => setSearchParams({ subject: sub.code })}
+              className={`btn btn-sm ${subjectFilter === sub.code ? 'btn-primary' : 'btn-outline'}`}
+              title={`${sub.semester}: ${sub.name}`}
+            >
+              {sub.code} — {sub.abbr} ({count})
+            </button>
+          );
+        })}
       </div>
 
       {!user ? (
@@ -329,9 +336,15 @@ export default function MockTestPortalPage() {
 
           {filteredTests.length === 0 && (
             <div className="card" style={{ padding: 28, marginBottom: 20, textAlign: 'center' }}>
-              <h3 style={{ margin: '0 0 8px' }}>No Mock Tests Available Yet for {user.course_track}</h3>
+              <h3 style={{ margin: '0 0 8px' }}>
+                {subjectFilter !== 'ALL'
+                  ? `No Mock Tests Uploaded Yet for ${formatSubjectOption(subjectFilter)}`
+                  : `No Mock Tests Available Yet for ${user.course_track}`}
+              </h3>
               <p style={{ color: 'var(--nise-muted)', margin: 0, fontSize: 13.5 }}>
-                Mock tests are currently published for ADIS (Subjects 28214 &amp; 28215). If you selected the wrong course by mistake, use the Request Change button above.
+                {subjectFilter !== 'ALL'
+                  ? 'Mock tests for this subject will appear automatically once MCQs are published by NISE Admin.'
+                  : 'Mock tests are currently published for ADIS Semester II (28214 Construction Safety & 28215 Safety in Engineering Industries). If you selected the wrong course by mistake, use the Request Change button above.'}
               </p>
             </div>
           )}

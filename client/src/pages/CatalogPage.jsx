@@ -10,7 +10,10 @@ import {
   COURSE_OPTIONS,
   SEMESTER_OPTIONS,
   extractCourseCode,
-  formatSubjectOption
+  formatSubjectOption,
+  getSubjectMeta,
+  getSubjectsForCourseAndSemester,
+  isCategoryApplicableForSubject
 } from '../utils/courses.js';
 
 export default function CatalogPage() {
@@ -101,17 +104,23 @@ export default function CatalogPage() {
       .finally(() => setLoading(false));
   }, [semester, subject, category, course, pillar, search, user, isStudent, studentCourseCode]);
 
+  const effectiveCourse = isStudent ? studentCourseCode : course;
+
   const semesterChoices = useMemo(() => {
     const merged = new Set([...SEMESTER_OPTIONS, ...availableSemesters]);
     return Array.from(merged);
   }, [availableSemesters]);
 
   const subjectChoices = useMemo(() => {
-    if (availableSubjects.length) return availableSubjects;
-    if (!isStudent && (course === 'ALL' || course === 'ADIS')) return ['28214', '28215'];
-    if (isStudent && studentCourseCode === 'ADIS') return ['28214', '28215'];
-    return [];
-  }, [availableSubjects, isStudent, course, studentCourseCode]);
+    return getSubjectsForCourseAndSemester(effectiveCourse, semester, availableSubjects);
+  }, [effectiveCourse, semester, availableSubjects]);
+
+  const selectedSubjectMeta = useMemo(() => getSubjectMeta(subject), [subject]);
+
+  const categoryApplicable = useMemo(
+    () => isCategoryApplicableForSubject(subject, category),
+    [subject, category]
+  );
 
   function updateParam(key, val) {
     const next = new URLSearchParams(searchParams);
@@ -166,7 +175,7 @@ export default function CatalogPage() {
 
       {isStudent && <CourseChangeBox initialTickets={myTickets} onSubmitted={loadTicketsIfStudent} />}
 
-      {/* Filter Bar: Search -> Semester -> Subjects -> Category (+ Guest/Admin Course) */}
+      {/* Filter Bar: Search -> 1. Semester -> 2. Subjects -> 3. Category (+ Guest/Admin Course) */}
       <div className="card" style={{ padding: 18, marginBottom: 18 }}>
         <div
           style={{
@@ -192,9 +201,9 @@ export default function CatalogPage() {
             </div>
           </form>
 
-          {/* Semester */}
+          {/* 1. Semester */}
           <div>
-            <label className="form-label">Semester</label>
+            <label className="form-label">1. Semester</label>
             <select
               className="form-select"
               value={semester}
@@ -207,9 +216,9 @@ export default function CatalogPage() {
             </select>
           </div>
 
-          {/* Subjects */}
+          {/* 2. Subjects */}
           <div>
-            <label className="form-label">Subjects</label>
+            <label className="form-label">2. Subjects</label>
             <select
               className="form-select"
               value={subject}
@@ -222,20 +231,23 @@ export default function CatalogPage() {
             </select>
           </div>
 
-          {/* Category (4 Categories) */}
+          {/* 3. Category (4 Categories) */}
           <div>
-            <label className="form-label">Category</label>
+            <label className="form-label">3. Category</label>
             <select
               className="form-select"
               value={category}
               onChange={(e) => updateParam('category', e.target.value)}
             >
               <option value="all">All Categories ({categories.length})</option>
-              {categories.map((c) => (
-                <option key={c.slug} value={c.slug}>
-                  {c.code} {c.name} ({c.material_count})
-                </option>
-              ))}
+              {categories.map((c) => {
+                const ok = isCategoryApplicableForSubject(subject, c.slug);
+                return (
+                  <option key={c.slug} value={c.slug}>
+                    {c.code} {c.name} {ok ? `(${c.material_count})` : '(Not in Subject)'}
+                  </option>
+                );
+              })}
             </select>
           </div>
 
@@ -254,7 +266,7 @@ export default function CatalogPage() {
         </div>
 
         {/* 4 Category Quick Tabs */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--nise-border)' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--nise-border)', alignItems: 'center' }}>
           <button
             type="button"
             onClick={() => updateParam('category', 'all')}
@@ -262,16 +274,21 @@ export default function CatalogPage() {
           >
             All Categories
           </button>
-          {categories.map((c) => (
-            <button
-              key={c.slug}
-              type="button"
-              onClick={() => updateParam('category', c.slug)}
-              className={`btn btn-sm ${category === c.slug ? 'btn-orange' : 'btn-ghost'}`}
-            >
-              {c.code} {c.name} ({c.material_count})
-            </button>
-          ))}
+          {categories.map((c) => {
+            const ok = isCategoryApplicableForSubject(subject, c.slug);
+            return (
+              <button
+                key={c.slug}
+                type="button"
+                onClick={() => updateParam('category', c.slug)}
+                className={`btn btn-sm ${category === c.slug ? 'btn-orange' : 'btn-ghost'}`}
+                style={ok ? undefined : { opacity: 0.5 }}
+                title={ok ? c.name : `${c.name} is not applicable for ${selectedSubjectMeta?.name || 'this subject'}`}
+              >
+                {c.code} {c.name} {ok ? `(${c.material_count})` : '(N/A)'}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -291,10 +308,18 @@ export default function CatalogPage() {
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>Loading resources...</div>
       ) : materials.length === 0 ? (
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>
-          <h3 style={{ margin: '0 0 8px' }}>No resources found for this selection</h3>
+          <h3 style={{ margin: '0 0 8px' }}>
+            {!categoryApplicable && selectedSubjectMeta
+              ? `Not Applicable for ${selectedSubjectMeta.name} (${selectedSubjectMeta.code})`
+              : 'No resources uploaded yet for this selection'}
+          </h3>
           <p style={{ color: 'var(--nise-muted)', marginBottom: 16 }}>
-            {isStudent
-              ? `No materials match the current Semester/Subject/Category filters for your course (${studentCourseCode || user?.course_track}). Try resetting filters above, or request a course change if you registered under the wrong course.`
+            {!categoryApplicable && selectedSubjectMeta
+              ? `Per MSBTE 'I' Scheme, this subject only includes: ${selectedSubjectMeta.categories
+                  .map((slug) => categories.find((c) => c.slug === slug)?.name || slug)
+                  .join(', ')}.`
+              : isStudent
+              ? `No materials uploaded yet for this filter under your course (${studentCourseCode || user?.course_track}). Try resetting filters above, or request a course change if you registered under the wrong course.`
               : 'Try adjusting the Semester, Subject, Category, or Search filters.'}
           </p>
           <button type="button" onClick={resetAllFilters} className="btn btn-primary btn-sm">

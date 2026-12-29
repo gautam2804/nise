@@ -1,7 +1,11 @@
 import express from 'express';
 import { query } from '../config/db.js';
 import { optionalAuth } from '../middleware/auth.js';
-import { extractCourseCode } from '../utils/courses.js';
+import {
+  extractCourseCode,
+  getCatalogSemesters,
+  getCatalogSubjectCodes
+} from '../utils/courses.js';
 
 const router = express.Router();
 
@@ -106,10 +110,21 @@ router.get('/materials', optionalAuth, async (req, res) => {
       ownedIds = new Set(licenses.map((l) => l.material_id));
     }
 
+    const effectiveCourse = lockedCourse === '__NONE__' ? '' : lockedCourse || (course && course !== 'ALL' ? course : 'ADIS');
+    const dbSemesters = facetRows.map((r) => r.semester).filter(Boolean);
+    const dbSubjects = facetRows
+      .filter((r) => !semester || semester === 'ALL' || r.semester === semester)
+      .map((r) => r.subject_code)
+      .filter(Boolean);
+
     res.json({
       lockedCourse: lockedCourse === '__NONE__' ? '' : lockedCourse,
-      availableSemesters: [...new Set(facetRows.map((r) => r.semester).filter(Boolean))],
-      availableSubjects: [...new Set(facetRows.map((r) => r.subject_code).filter(Boolean))],
+      availableSemesters: getCatalogSemesters({ courseCode: effectiveCourse, dbSemesters }),
+      availableSubjects: getCatalogSubjectCodes({
+        courseCode: effectiveCourse,
+        semester: semester || 'ALL',
+        dbSubjectCodes: dbSubjects
+      }),
       materials: materials.map((m) => ({
         ...m,
         isOwned: ownedIds.has(m.id)
